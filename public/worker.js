@@ -306,7 +306,9 @@ onmessage = ({ data }) =>
       .pop();
     console.error(err);
     postMessage({
-      retryable: err instanceof WebAssembly.RuntimeError,
+      retryable:
+        step === "Loading local engine" ||
+        err instanceof WebAssembly.RuntimeError,
       error: /^(ValueError: |Turn off|The codec|Could not)/.test(msg)
         ? msg.replace("ValueError: ", "")
         : `${step} failed (${err?.name || "engine error"}). Reload the page and retry in Safari or Chrome.`,
