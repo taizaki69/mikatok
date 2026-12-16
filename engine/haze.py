@@ -119,7 +119,13 @@ def samples(table):
 
 
 def convert(data, keep_audio=False):
-    roots = parse(memoryview(data))
+    source = memoryview(data)
+    for part in classic_parts(parse(source), keep_audio):
+        yield source[part[0]:part[1]] if isinstance(part, tuple) else part
+
+
+def classic_parts(roots, keep_audio=False, media_size=None):
+    """Emit new bytes and (start, end) spans of the unchanged source."""
     require(all(r.name in ('ftyp','moov','free','wide','mdat') for r in roots), 'Unsupported top-level box')
     moov, = [r for r in roots if r.name == 'moov']
     media, = [r for r in roots if r.name == 'mdat']
@@ -190,16 +196,20 @@ def convert(data, keep_audio=False):
     v = list(samples(video))
     a = list(samples(audio))
     start = media.start+8
-    end = start+len(media.body)
+    end = start + (len(media.body) if media_size is None else media_size)
     cursor = start
     for p, size in sorted(v+a):
         require(p >= cursor and p+size <= end and size, 'Invalid media range')
         cursor = p+size
     pos, size = v[0]
     cut = 0
-    if (codec == 'avc1' and size > 6 and data[pos+4] & 31 == 6 and data[pos+5] == 5
-            and b"x264 -" in bytes(data[pos+6:pos+min(uint(data,pos)+4,64)])):
-        cut = uint(data, pos)+4
+    offset = pos - start
+    head = media.body[offset:offset+min(size,64)]
+    if codec == 'avc1':
+        require(len(head) == min(size,64), 'First frame outside media prefix')
+    if (codec == 'avc1' and size > 6 and head[4] & 31 == 6 and head[5] == 5
+            and b"x264 -" in bytes(head[6:uint(head,0)+4])):
+        cut = uint(head, 0)+4
         require(6 < cut < size, 'Invalid leading SEI')
         video.one('stsz').set32(12, size-cut)
     edits = [(pos,cut,b'')] if cut else []
@@ -229,10 +239,10 @@ def convert(data, keep_audio=False):
             yield word(end-media.start+delta(end))+b'mdat'
             cursor = start
             for p,n,replacement in edits:
-                yield memoryview(data)[cursor:p]
+                yield (cursor, p)
                 yield replacement
                 cursor = p+n
-            yield memoryview(data)[cursor:end]
+            yield (cursor, end)
         else:
             yield root.encode()
 

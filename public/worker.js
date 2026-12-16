@@ -12,7 +12,7 @@ async function bytes(path) {
     );
   return new Uint8Array(await response.arrayBuffer());
 }
-async function processFile({ buffer, file, mode, smooth }) {
+async function processFile({ buffer, file, layout, mode, smooth }) {
   stage("Loading local engine…");
   importScripts("runtime/pyodide.js");
   const py = await loadPyodide({
@@ -24,9 +24,11 @@ async function processFile({ buffer, file, mode, smooth }) {
       await bytes("engine/" + name + ".py" + location.search),
     );
   }
-  py.runPython("from process import inspect_video, package");
+  py.runPython(
+    "from process import inspect_video, package_parts, plan_classic",
+  );
   stage("Reading media tracks…");
-  let input = new Uint8Array(buffer ?? (await file.arrayBuffer()));
+
   function read(data) {
     py.globals.set("source", data);
     py.runPython("raw=source.to_py()\ndel source");
@@ -37,23 +39,61 @@ async function processFile({ buffer, file, mode, smooth }) {
       info.destroy();
     }
   }
+  // Transfer generated chunks separately, avoiding a second full output in Wasm.
+  function sendParts(result) {
+    try {
+      const parts = result.toJs();
+      const buffers = parts
+        .filter(ArrayBuffer.isView)
+        .map((part) => part.buffer);
+      postMessage({ parts }, [...new Set(buffers)]);
+    } finally {
+      result.destroy();
+    }
+  }
   function finish(quiet) {
     stage("Writing MP4…");
     py.globals.set("silence", quiet);
     const result = py.runPython(
-      "package(raw,bytes(silence.to_py()) if silence else None)",
+      "package_parts(raw,bytes(silence.to_py()) if silence else None)",
     );
-    const data = result.toJs();
-    postMessage({ data }, [data.buffer]);
+    sendParts(result);
   }
   let info,
     normalize = false;
-  try {
-    info = read(input);
-    if (mode === "classic" && !smooth && !info[0]) return finish(null);
-  } catch {
-    // Probe other containers and codecs before creating a flat MP4.
-    normalize = true;
+  if (layout) {
+    try {
+      info = read(new Uint8Array(layout.index));
+      if (mode === "classic" && !smooth && !info[0]) {
+        stage("Writing MP4…");
+        py.globals.set("prefix", new Uint8Array(layout.prefix));
+        py.globals.set("media_start", layout.start);
+        py.globals.set("media_size", layout.length);
+        sendParts(
+          py.runPython(
+            "plan_classic(raw,prefix.to_py(),media_start,media_size)",
+          ),
+        );
+        return;
+      }
+    } catch {
+      info = null;
+    }
+    // File reads stay on the page for WebKit. Reuse the loaded worker on fallback.
+    buffer = await new Promise((resolve) => {
+      self.onmessage = ({ data }) => resolve(data.buffer);
+      postMessage({ needFile: true });
+    });
+  }
+  let input = new Uint8Array(buffer ?? (await file.arrayBuffer()));
+  buffer = null;
+  if (!info) {
+    try {
+      info = read(input);
+      if (mode === "classic" && !smooth && !info[0]) return finish(null);
+    } catch {
+      normalize = true;
+    }
   }
   py.runPython("globals().pop('raw', None); None");
   let quiet = null;
@@ -70,7 +110,7 @@ async function processFile({ buffer, file, mode, smooth }) {
           "The codec could not process this clip. Try a shorter H.264 MP4 with AAC audio.",
         );
     }
-    ff.FS.writeFile("input.mp4", input);
+    ff.FS.writeFile("input.mp4", input, { canOwn: true });
     input = null;
     let src = "input.mp4";
     const maps = ["-map", "0:v:0", "-map", "0:a:0"];

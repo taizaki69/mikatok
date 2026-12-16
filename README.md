@@ -31,7 +31,7 @@ Mikatok accepts **MP4, MOV, M4V, WebM, MKV and AVI**. For the fastest export, ch
 
 Classic and Max copy compatible H.264 and HEVC video. Other supported SDR video codecs are converted to H.264, which takes longer and can reduce detail. Mikatok converts incompatible audio to AAC and adds a silent track to clips without audio. Support depends on the codecs inside the file.
 
-**On phones**, keep the tab open until processing finishes. Tap **Download MP4** or **Share or save video** if your browser offers it. HEVC playback depends on your device. If the preview is unavailable, you can still optimize. For wider playback support, use Smooth on SDR clips to export H.264.
+**On slower devices**, choose Classic with Smooth off. For compatible MP4 and MOV files, Mikatok reuses the video directly from your file and only reads a small portion into the processing engine. Keep the tab open until processing finishes. Tap **Download MP4** or **Share or save video** if your browser offers it. HEVC playback depends on your device. If the preview is unavailable, you can still optimize. For wider playback support, use Smooth on SDR clips to export H.264.
 
 Processing runs in a browser worker using Pyodide and FFmpeg.wasm. The first conversion downloads the tools. Video data and filenames stay local. Large clips can exceed available memory, especially on phones.
 

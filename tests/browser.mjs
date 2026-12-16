@@ -94,8 +94,20 @@ try {
     ]);
     console.log(file.suggestedFilename(), "passed");
   }
+  // Classic must finish without allocating an ArrayBuffer for the entire file.
+  await page.evaluate(() => {
+    window.originalRead = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = () => {
+      throw Error("Unexpected full-file read");
+    };
+  });
   for (const mode of ["classic", "max"]) {
-    for (const smooth of [false, true]) await check(mode, smooth);
+    for (const smooth of [false, true]) {
+      await check(mode, smooth);
+      await page.evaluate(() => {
+        File.prototype.arrayBuffer = window.originalRead;
+      });
+    }
   }
   await page.click("#again");
   assert(await page.isVisible("#choose"));

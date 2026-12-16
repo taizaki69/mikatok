@@ -1,4 +1,4 @@
-from haze import VIDEO, PREFIX, parse, uint, convert, samples
+from haze import Atom, classic_parts, VIDEO, PREFIX, parse, uint, convert, samples
 from haze_max import table, rebuild
 
 def inspect_video(raw):
@@ -37,9 +37,17 @@ def inspect_video(raw):
     standard_audio = sound is not None and uint(sound, 24) >> 16 in (44100, 48000) and int.from_bytes(sound[16:18],"big") in (1,2)
     return [pcm,w,h,seconds,fps,hdr,standard_audio]
 
-def package(data, quiet):
+def package_parts(data, quiet):
     if quiet is None:
-        return b''.join(convert(data))
+        return list(convert(data))
     movie = next(n for n in parse(quiet) if n.name=='moov')
     p,n = list(samples(table(movie.one('trak'))))[1]
-    return b''.join(rebuild(data,quiet[p:p+n]))
+    return list(rebuild(data,quiet[p:p+n]))
+
+def package(data, quiet):
+    return b''.join(package_parts(data, quiet))
+
+def plan_classic(index, prefix, start, length):
+    roots = parse(memoryview(index))
+    roots.append(Atom("mdat", prefix, start))
+    return list(classic_parts(roots, media_size=length))

@@ -19,11 +19,12 @@ $("close").onclick = () => $("guide").close();
 
 // A folded field of fine dotted lines, redrawn only when the input area changes size.
 function drawWave() {
+  if (!$("empty").offsetWidth) return;
   const canvas = $("wave"),
     ctx = canvas.getContext("2d");
   const w = canvas.clientWidth,
     h = canvas.clientHeight,
-    d = Math.min(devicePixelRatio * 1.5, 3);
+    d = Math.min(devicePixelRatio * 1.5, 2);
   canvas.width = w * d;
   canvas.height = h * d;
   ctx.scale(d, d);
@@ -152,6 +153,38 @@ $("again").onclick = () => {
   $("choose").focus();
 };
 $("settings").onchange = invalidate;
+// Keep the media payload file-backed for ordinary MP4 and QuickTime clips.
+// Unusual layouts take the existing full-file compatibility path.
+async function readIndex(file, classic) {
+  const boxes = [];
+  let media,
+    offset = 0,
+    count = 0,
+    total = 0;
+  while (offset < file.size) {
+    if (++count > 64 || file.size - offset < 8) return;
+    const header = await file.slice(offset, offset + 8).arrayBuffer();
+    const size = new DataView(header).getUint32(0);
+    const name = String.fromCharCode(...new Uint8Array(header, 4));
+    if (size < 8 || offset + size > file.size) return;
+    if (name === "mdat" && !media) {
+      media = { start: offset, length: size - 8 };
+    } else if (name === "moov" || name === "ftyp") {
+      total += size;
+      if (total > 8 * 1024 * 1024) return;
+      boxes.push(file.slice(offset, offset + size));
+    } else if (name !== "free" && name !== "wide") return;
+    offset += size;
+  }
+  if (!media || boxes.length !== 2) return;
+  const pos = media.start + 8;
+  const index = await new Blob(boxes).arrayBuffer();
+  const prefix = await file
+    .slice(pos, pos + (classic ? Math.min(media.length, 65536) : 0))
+    .arrayBuffer();
+  return { ...media, index, prefix };
+}
+
 run.onclick = async () => {
   if (worker) {
     stop();
@@ -189,8 +222,23 @@ run.onclick = async () => {
           );
         }
       };
+      async function sendFile() {
+        try {
+          const buffer = await clip.arrayBuffer();
+          if (worker === job)
+            job.postMessage({ buffer, mode, smooth }, [buffer]);
+        } catch {
+          if (worker !== job) return;
+          stop();
+          notice(
+            "Could not read the video. Save it to your device and choose it again.",
+            true,
+          );
+        }
+      }
       job.onmessage = ({ data }) => {
         if (worker !== job) return;
+        if (data.needFile) return sendFile();
         if (data.message) {
           notice(data.message);
           return;
@@ -204,7 +252,12 @@ run.onclick = async () => {
           notice(data.error, true);
           return;
         }
-        const out = new Blob([data.data], { type: "video/mp4" });
+        const pieces = data.parts
+          ? data.parts.map((part) =>
+              Array.isArray(part) ? clip.slice(...part) : part,
+            )
+          : [data.data];
+        const out = new Blob(pieces, { type: "video/mp4" });
         $("save").href = outputURL = URL.createObjectURL(out);
         $("save").download =
           clip.name.replace(/\.[^.]+$/, "") +
@@ -232,17 +285,16 @@ run.onclick = async () => {
         $("save").focus();
       };
       notice(retried ? "Restarting the video engine…" : "Reading video…");
-      try {
-        const buffer = await clip.arrayBuffer();
-        if (worker === job) job.postMessage({ buffer, mode, smooth }, [buffer]);
-      } catch {
-        if (worker !== job) return;
-        stop();
-        notice(
-          "Could not read the video. Save it to your device and choose it again.",
-          true,
-        );
-      }
+      const layout = await readIndex(clip, mode === "classic" && !smooth).catch(
+        () => null,
+      );
+      if (worker !== job) return;
+      if (layout)
+        job.postMessage({ layout, mode, smooth }, [
+          layout.index,
+          layout.prefix,
+        ]);
+      else await sendFile();
     } catch {
       stop();
       notice("This browser could not start a worker.", true);

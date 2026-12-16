@@ -18,9 +18,13 @@ for (const file of process.argv.slice(2)) {
             if (data.message) return;
             worker.terminate();
             if (data.error) return resolve(data.error);
-            let hash = await crypto.subtle.digest("SHA-256", data.data);
+            const output = new Blob(data.parts);
+            let hash = await crypto.subtle.digest(
+              "SHA-256",
+              await output.arrayBuffer(),
+            );
             resolve([
-              data.data.length,
+              output.size,
               Array.from(new Uint8Array(hash), (n) =>
                 n.toString(16).padStart(2, "0"),
               ).join(""),
