@@ -1,0 +1,48 @@
+<h1 align="center"><img src="public/logo.svg" width="38" alt=""> Mikatok</h1>
+
+<p align="center"><strong>Keep your TikTok uploads sharp and smooth.</strong><br>
+Mikatok prepares videos in your browser to help preserve resolution and frame rate after TikTok compression.<br>
+Your clips stay on your device. No account or tracking.</p>
+
+<p align="center">
+  <a href="https://taizaki69.github.io/mikatok/"><strong>Launch Mikatok ↗</strong></a> ·
+  <a href="#choose-a-mode">Compare modes</a> ·
+  <a href="docs/mobile.png">Mobile preview</a> ·
+  <a href="#run-locally">Run locally</a> ·
+  <a href="docs/development.md#publish-to-github-pages">Deploy to GitHub Pages</a>
+</p>
+
+![Mikatok editor with a video drop zone, Classic and Max modes, and the optional Smooth switch](docs/desktop.png)
+
+## Choose a mode
+
+Start with **Classic** and leave **Smooth** off to keep your original resolution and frame rate. Drop in a video, choose **Optimize video**, then download the MP4.
+
+| Mode | What changes | What to check |
+| --- | --- | --- |
+| **Classic** | Keeps the picture and replaces the last four AAC audio packets. | Some players mute the ending or reject the audio change. |
+| **Max** | Keeps the picture and rebuilds the audio into three tracks. | A short silent tail can make the video appear longer. |
+| **Smooth** | Re-encodes video before Classic or Max, up to 1080p at 60 fps. | A 1440p120 clip becomes 1080p60. Use only for SDR. |
+
+**Keep your original and check the exported audio before posting.** TikTok decides which quality viewers receive.
+
+## Supported files
+
+Use a short H.264 MP4 with mono or stereo AAC audio at 44.1 or 48 kHz. Camera MOV files with PCM audio have experimental support. HEVC and videos without an audio track are unsupported.
+
+Processing runs in a browser worker using Pyodide and FFmpeg.wasm. The first conversion downloads the tools. Video data and filenames stay local. Large clips can exceed available memory, especially on phones.
+
+## Run locally
+
+Developers need Node.js 22 and Python 3.11 or newer. Visitors only need a browser.
+
+```sh
+npm ci --ignore-scripts
+npm start
+```
+
+Open [localhost on port 8080](http://127.0.0.1:8080). See the [developer guide](docs/development.md) for deployment, browser tests, and reference comparisons.
+
+---
+
+Independent of TikTok and Haze. Released under [GPL-3.0-or-later](LICENSE) · [Third-party licenses](THIRD_PARTY.md)

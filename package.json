@@ -1,0 +1,22 @@
+{
+  "name": "mikatok",
+  "version": "1.0.0",
+  "description": "A browser-based video optimizer that helps preserve resolution and frame rate on TikTok uploads.",
+  "scripts": {
+    "test": "npm run build && node tests/browser.mjs",
+    "build": "node build.mjs",
+    "start": "npm run build && python3 -m http.server 8080 --bind 127.0.0.1 --directory dist"
+  },
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "@ffmpeg/core": "^0.12.10",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "lucide-static": "^1.93.0",
+    "pyodide": "^0.27.7"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.2",
+    "prettier": "^3.10.3"
+  }
+}

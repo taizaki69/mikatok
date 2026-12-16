@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.mp4
+*.mov
+*.MOV
+*.MP4
+*.log
+.DS_Store
+__pycache__/
+release/
+.impeccable.md

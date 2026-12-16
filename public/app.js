@@ -1,0 +1,196 @@
+const $ = (id) => document.getElementById(id);
+const drop = $("drop"),
+  picker = $("file"),
+  preview = $("preview"),
+  run = $("run");
+const repo = document.documentElement.dataset.repo;
+if (repo) {
+  $("source").href = "https://github.com/" + repo;
+  $("source").querySelector("span").textContent = "GitHub";
+  $("source").setAttribute("aria-label", "View GitHub repository");
+}
+for (const id of ["formats", "help"])
+  $(id).onclick = () => {
+    $("guide").showModal();
+    $("guide").scrollTop = id === "formats" ? $("guide").scrollHeight : 0;
+  };
+$("close").onclick = () => $("guide").close();
+
+// A folded field of fine dotted lines, redrawn only when the input area changes size.
+function drawWave() {
+  const canvas = $("wave"),
+    ctx = canvas.getContext("2d");
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight,
+    d = Math.min(devicePixelRatio * 1.5, 3);
+  canvas.width = w * d;
+  canvas.height = h * d;
+  ctx.scale(d, d);
+  for (let j = 0; j < 80; j++) {
+    const t = j / 79;
+    for (let x = 0; x < w + 3; x += 3.6) {
+      const u = x / w;
+      const shape =
+        0.84 +
+        0.127 * Math.sin(u * 6.8 - 1.7 + t * 1.5) +
+        0.053 * Math.cos(u * 11 + t * 4.3) -
+        0.095 * Math.cos(u * 5.3 - 1.4 - t * 2.3) +
+        0.24 * t -
+        0.1;
+      const y = h * shape;
+      const light =
+        (0.22 + 0.78 * Math.pow(1 - t, 1.2)) *
+        (0.65 + 0.35 * Math.cos(u * 11 - 1 + t * 4));
+      ctx.fillStyle = "rgba(181,255,62," + light + ")";
+      ctx.beginPath();
+      ctx.arc(x, y, 0.85 - 0.33 * t, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+new ResizeObserver(drawWave).observe(drop);
+
+let clip, worker, previewURL, outputURL;
+const size = (bytes) => (bytes / 1048576).toFixed(1) + " MB";
+function notice(msg = "", error = false) {
+  $("notice").hidden = !msg;
+  $("notice").className = error ? "error" : "";
+  $("notice").textContent = msg;
+}
+function stop() {
+  worker?.terminate();
+  worker = null;
+  $("settings").disabled = $("remove").disabled = false;
+  $("settings").classList.remove("busy");
+  run.firstChild.nodeValue = "Optimize video ";
+}
+function invalidate() {
+  if (outputURL) URL.revokeObjectURL(outputURL);
+  outputURL = null;
+  $("save").hidden = $("again").hidden = true;
+  run.hidden = false;
+  notice();
+}
+function reset() {
+  stop();
+  invalidate();
+  clip = null;
+  preview.removeAttribute("src");
+  preview.load();
+  if (previewURL) URL.revokeObjectURL(previewURL);
+  previewURL = null;
+  picker.value = "";
+  $("loaded").hidden = true;
+  $("empty").hidden = false;
+}
+function load(file) {
+  if (!file || worker) return;
+  if (!/\.(mp4|mov)$/i.test(file.name) || !file.size) {
+    notice("Choose a non-empty MP4 or MOV video.", true);
+    picker.value = "";
+    return;
+  }
+  reset();
+  clip = file;
+  $("loaded").hidden = false;
+  $("empty").hidden = true;
+  $("name").textContent = file.name;
+  $("info").textContent = size(file.size);
+  preview.onloadedmetadata = () => {
+    if (clip === file)
+      $("info").textContent = [
+        size(file.size),
+        preview.videoWidth + " × " + preview.videoHeight,
+        preview.duration.toFixed(1) + " s",
+      ].join(" · ");
+  };
+  preview.src = previewURL = URL.createObjectURL(file);
+}
+drop.onclick = (e) => {
+  if (!clip && e.target !== picker) picker.click();
+};
+picker.onchange = () => load(picker.files[0]);
+for (const type of ["dragover", "drop"])
+  window.addEventListener(type, (e) => e.preventDefault());
+drop.ondragover = () => {
+  if (!worker) drop.classList.add("drag");
+};
+drop.ondragleave = () => drop.classList.remove("drag");
+drop.ondrop = (e) => {
+  drop.classList.remove("drag");
+  load(e.dataTransfer.files[0]);
+};
+$("remove").onclick = (e) => {
+  e.stopPropagation();
+  reset();
+  $("choose").focus();
+};
+$("again").onclick = () => {
+  reset();
+  $("choose").focus();
+};
+$("settings").onchange = invalidate;
+run.onclick = () => {
+  if (worker) {
+    stop();
+    notice("Canceled. Your original is unchanged.");
+    return;
+  }
+  if (!clip) {
+    picker.click();
+    return;
+  }
+  const mode = document.querySelector("[name=mode]:checked").value,
+    smooth = $("smooth").checked;
+  preview.pause();
+  notice("Starting…");
+  $("settings").disabled = $("remove").disabled = true;
+  $("settings").classList.add("busy");
+  run.firstChild.nodeValue = "Cancel ";
+  try {
+    const job = (worker = new Worker("worker.js"));
+    job.onerror = () => {
+      if (job === worker) {
+        stop();
+        notice(
+          "Processing stopped. Try a shorter clip or reload to restore the engine.",
+          true,
+        );
+      }
+    };
+    job.onmessage = ({ data }) => {
+      if (worker !== job) return;
+      if (data.message) {
+        notice(data.message);
+        return;
+      }
+      stop();
+      if (data.error) {
+        notice(data.error, true);
+        return;
+      }
+      const out = new Blob([data.data], { type: "video/mp4" });
+      $("save").href = outputURL = URL.createObjectURL(out);
+      $("save").download =
+        clip.name.replace(/\.[^.]+$/, "") +
+        "-mikatok-" +
+        mode +
+        (smooth ? "-smooth" : "") +
+        ".mp4";
+      $("save").hidden = $("again").hidden = false;
+      run.hidden = true;
+      notice(
+        "Ready to download · " +
+          size(out.size) +
+          (mode === "classic"
+            ? " · Preview the audio ending before posting."
+            : ""),
+      );
+      $("save").focus();
+    };
+    job.postMessage({ file: clip, mode, smooth });
+  } catch {
+    stop();
+    notice("This browser could not start a worker.", true);
+  }
+};

@@ -1,0 +1,41 @@
+# Building and testing Mikatok
+
+[Back to Mikatok](../README.md)
+
+## Publish to GitHub Pages
+
+1. Extract the source archive and push the contents, including `.github/workflows/pages.yml`, to the root of a GitHub repository on `main`.
+2. In the repository's **Settings → Pages**, select **GitHub Actions** as the source.
+3. Run **Actions → Publish Mikatok → Run workflow**. Later pushes to main rebuild the site. The deployment job provides the site URL.
+
+The workflow only publishes `dist/`. It sets the GitHub link from the repository name. Static assets use relative URLs so a project subdirectory works. For other static hosts serve the contents of the built site archive over HTTPS, with .wasm served as application/wasm. Opening index.html directly from a file manager will not work.
+
+## Develop
+
+Use Node.js 22, npm and Python 3.11+. No Python or Node installation is needed by visitors.
+
+```sh
+npm ci --ignore-scripts
+npm start
+```
+
+Open http://127.0.0.1:8080. Use `npm run build` to generate static files. The unhosted build links to a downloadable copy of its source.
+
+## Processing and limitations
+
+- Classic uses Pyodide to rewrite MP4 boxes, move the index to the front, strip encoder metadata and replace the final four AAC packets. Some players or editors can mute the end or reject the channel change.
+- Max stream-copies H.264 using FFmpeg.wasm, re-encodes AAC and constructs three audio tracks. Two share media data. A silent tail can increase the reported duration. Both modes preserve the compatibility encoder tag from the reference format. This tag is not proof of origin.
+- Smooth runs two-pass software encoding first. The browser version uses a single-threaded WebAssembly encoder. Expect different output bytes from desktop Smooth, slower processing and possible detail loss. It limits the short edge to 1080, the long edge to 1920 and the rate to 60 fps. Avoid HDR.
+- Start with a short unfragmented H.264 MP4 containing mono or stereo AAC at 44.1 or 48 kHz. PCM camera MOV support is experimental. No HEVC or silent files. The original remains untouched. An unplayable browser preview does not necessarily prevent processing.
+- The browser downloads local runtime assets on demand (about 14 MiB for Classic and another 31 MiB for Max, PCM or Smooth before HTTP compression). Processing uses several times the file size in memory. Large files can exhaust memory, especially on phones. Cancel terminates the worker. The host sees normal asset requests. Media bytes and filenames are never sent.
+- No promise of playback quality or platform behavior. Mikatok is independent of TikTok and Haze.
+
+## Test
+
+With native ffmpeg and ffprobe on PATH, install Chromium using `npx playwright install chromium` and run `npm test`. The suite generates a short test clip in a temporary directory. It checks the file picker, cancellation, all four downloads, frame and track counts, mobile width and network requests. Browser requests are served from the local build using a test route.
+
+After building, `node tests/probe.mjs path/to/clip.mp4` prints output hashes. Set `MODES=classic,max` to skip Smooth. In local Chromium checks, plain Classic and Max matched reference files for a 1440p120 gaming edit, a Sanyo MP4, a mono clip and a Canon MOV. These results are specific to the tested files. No sample media is distributed.
+
+## License
+
+Mikatok source is GPL-3.0-or-later. See [LICENSE](../LICENSE) and [THIRD_PARTY.md](../THIRD_PARTY.md) for runtime and asset licenses.

@@ -1,0 +1,42 @@
+from haze import PREFIX, parse, uint, convert, samples
+from haze_max import table, rebuild
+
+def inspect_video(raw):
+    # QuickTime metadata has a different prefix. Leave it opaque during inspection.
+    skip = {name: PREFIX.pop(name) for name in ("meta","avc1","mp4a")}
+    try:
+        roots = parse(memoryview(raw))
+    finally:
+        PREFIX.update(skip)
+    movie = next(b for b in roots if b.name == 'moov')
+    entries = {}
+    for track in movie.children:
+        if track.name == 'trak':
+            entry = table(track).one('stsd').children[0]
+            entries[entry.name] = track
+    video = entries.get('avc1')
+    if not video:
+        raise ValueError('Choose a video encoded in H.264 (AVC).')
+    pcm = any(tag in entries for tag in ('sowt','twos','lpcm','in24'))
+    if 'mp4a' not in entries and not pcm:
+        raise ValueError('The video needs an AAC or PCM audio track.')
+    header = video.one('mdia/mdhd').body
+    if header[0] != 0:
+        raise ValueError('This file uses unsupported 64-bit timing.')
+    seconds = uint(header,16) / uint(header,12)
+    fps = uint(table(video).one('stsz').body,8) / seconds
+    avc = table(video).one('stsd/avc1')
+    hdr = False
+    for signature in (b"colrnclx", b"colrnclc"):
+        offset = bytes(avc.body).find(signature,78)
+        if offset >= 0 and int.from_bytes(avc.body[offset+10:offset+12],"big") in (16,18):
+            hdr = True
+    w,h = [int.from_bytes(avc.body[i:i+2],'big') for i in (24,26)]
+    return [pcm,w,h,seconds,fps,hdr]
+
+def package(data, quiet):
+    if quiet is None:
+        return b''.join(convert(data))
+    movie = next(n for n in parse(quiet) if n.name=='moov')
+    p,n = list(samples(table(movie.one('trak'))))[1]
+    return b''.join(rebuild(data,quiet[p:p+n]))
