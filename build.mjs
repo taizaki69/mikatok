@@ -31,6 +31,7 @@ for (const font of ["manrope", "space-grotesk"]) {
 }
 copy("lucide-static/LICENSE", "icons-license.txt");
 const repo = process.env.GITHUB_REPOSITORY;
+const version = process.env.GITHUB_SHA || Date.now().toString();
 const html = readFileSync("public/index.html", "utf8").replace(
   /<i data-icon="([\w-]+)"><\/i>/g,
   (_, name) =>
@@ -41,7 +42,9 @@ const html = readFileSync("public/index.html", "utf8").replace(
 );
 writeFileSync(
   "dist/index.html",
-  html.replace('data-repo=""', 'data-repo="' + (repo || "") + '"'),
+  html
+    .replace('src="app.js"', `src="app.js?v=${version}"`)
+    .replace('data-repo=""', 'data-repo="' + (repo || "") + '"'),
 );
 for (const name of ["LICENSE", "THIRD_PARTY.md", "licenses"])
   cpSync(name, "dist/" + name, { recursive: true });

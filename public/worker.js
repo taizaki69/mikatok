@@ -1,5 +1,9 @@
 // A fresh worker owns each job. Termination releases both Wasm heaps.
-const stage = (message) => postMessage({ message });
+let step = "Starting";
+function stage(message) {
+  step = message.replace(/…$/, "");
+  postMessage({ message });
+}
 async function bytes(path) {
   const response = await fetch(path);
   if (!response.ok)
@@ -15,7 +19,10 @@ async function processFile({ buffer, file, mode, smooth }) {
     indexURL: new URL("runtime/", location.href).href,
   });
   for (const name of ["haze", "haze_max", "process"]) {
-    py.FS.writeFile(name + ".py", await bytes("engine/" + name + ".py"));
+    py.FS.writeFile(
+      name + ".py",
+      await bytes("engine/" + name + ".py" + location.search),
+    );
   }
   py.runPython("from process import inspect_video, package");
   stage("Reading media tracks…");
@@ -226,11 +233,14 @@ async function processFile({ buffer, file, mode, smooth }) {
 }
 onmessage = ({ data }) =>
   processFile(data).catch((err) => {
-    const msg = String(err.message).trim().split("\n").pop();
-    console.error(String(err), err.stack);
+    const msg = String(err?.message || err)
+      .trim()
+      .split("\n")
+      .pop();
+    console.error(err);
     postMessage({
       error: /^(ValueError: |Turn off|The codec|Could not)/.test(msg)
         ? msg.replace("ValueError: ", "")
-        : "Could not read this file. Try a shorter, non-fragmented H.264 MP4 with AAC audio.",
+        : `${step} failed (${err?.name || "engine error"}). Reload the page and retry in Safari or Chrome.`,
     });
   });

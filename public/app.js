@@ -3,6 +3,7 @@ const drop = $("drop"),
   picker = $("file"),
   preview = $("preview"),
   run = $("run");
+const workerURL = "worker.js" + new URL(document.currentScript.src).search;
 const repo = document.documentElement.dataset.repo;
 if (repo) {
   $("source").href = "https://github.com/" + repo;
@@ -162,7 +163,7 @@ run.onclick = async () => {
   $("settings").classList.add("busy");
   run.firstChild.nodeValue = "Cancel ";
   try {
-    const job = (worker = new Worker("worker.js"));
+    const job = (worker = new Worker(workerURL));
     job.onerror = () => {
       if (job === worker) {
         stop();

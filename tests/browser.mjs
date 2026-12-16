@@ -123,7 +123,15 @@ try {
         : ["-c:v", "copy"]),
       mov,
     ]);
-    // Reproduce the reported parser error with a legal extended-size atom.
+    // Normal QuickTime AAC should work even with the codec engine offline.
+    if (codec === "hevc") {
+      await page.route("**/ffmpeg-core.*", (route) => route.abort());
+      await page.setInputFiles("#file", mov);
+      await check("classic", false, codec);
+      await page.click("#remove");
+      await page.unroute("**/ffmpeg-core.*");
+    }
+    // Also exercise the remux fallback with a legal extended-size atom.
     appendFileSync(mov, Buffer.from("00000001667265650000000000000010", "hex"));
     await page.setInputFiles("#file", mov);
     assert(

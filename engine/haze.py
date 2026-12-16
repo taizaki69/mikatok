@@ -26,11 +26,19 @@ def box(name, body):
 
 
 class Atom:
-    def __init__(self, name, body, start):
+    def __init__(self, name, body, start, opaque=False):
         self.name, self.body, self.start = name, body, start
         self.children = []
-        if name in PREFIX:
+        if not opaque and name in PREFIX:
             skip = PREFIX[name]
+            # QuickTime version 1 extends the audio header and nests AAC in wave.
+            if name == 'mp4a' and body[8:10] == b'\x00\x01':
+                wave, = [c for c in parse(body[44:]) if c.name == 'wave']
+                self.children = [c for c in parse(wave.body, opaque=True) if c.name == 'esds']
+                self.body = bytes(body[:8]) + bytes(8) + bytes(body[16:20]) + bytes(4) + bytes(body[24:28])
+                return
+            if name == 'meta' and body[4:8] == b'hdlr':
+                return  # QuickTime metadata has no full-box prefix.
             self.children = parse(body[skip:], start+8+skip)
             self.body = body[:skip]
 
@@ -49,13 +57,13 @@ class Atom:
         struct.pack_into('>I', self.body, p, value)
 
 
-def parse(data, base=0):
+def parse(data, base=0, opaque=False):
     nodes = []
     p = 0
     while p < len(data):
         size = uint(data, p)
         require(8 <= size <= len(data)-p, 'Expected ordinary 32-bit boxes')
-        nodes.append(Atom(bytes(data[p+4:p+8]).decode('latin1'), data[p+8:p+size], base+p))
+        nodes.append(Atom(bytes(data[p+4:p+8]).decode('latin1'), data[p+8:p+size], base+p, opaque))
         p += size
     return nodes
 
@@ -112,9 +120,23 @@ def samples(table):
 
 def convert(data, keep_audio=False):
     roots = parse(memoryview(data))
-    require(all(r.name in ('ftyp','moov','free','mdat') for r in roots), 'Unsupported top-level box')
+    require(all(r.name in ('ftyp','moov','free','wide','mdat') for r in roots), 'Unsupported top-level box')
     moov, = [r for r in roots if r.name == 'moov']
     media, = [r for r in roots if r.name == 'mdat']
+    ftyp, = [r for r in roots if r.name=='ftyp']
+    if ftyp.body[:4] == b'qt  ':
+        # Convert self-contained QuickTime references and Pascal handler names.
+        ftyp.body = b'isom' + word(512) + b'isomiso2mp41'
+        moov.children = [c for c in moov.children if c.name != 'meta']
+        for track in (c for c in moov.children if c.name == 'trak'):
+            handler = track.one('mdia/hdlr')
+            kind = bytes(handler.body[8:12])
+            handler.body = bytes(8) + kind + bytes(12) + kind + b'\0'
+            media_info = track.one('mdia/minf')
+            media_info.children = [c for c in media_info.children if c.name != 'hdlr']
+            refs = media_info.one('dinf')
+            require(bytes(refs.body)[16:] in (box('alis',word(1)),box('url ',word(1))), 'Unsupported data reference')
+            refs.body = box('dref', word(0)+word(1)+box('url ',word(1)))
     mv = moov.one('mvhd')
     require(mv.body[0] == 0, 'Version 0 timing required')
     scale = uint(mv.body, 12)
@@ -195,7 +217,6 @@ def convert(data, keep_audio=False):
     edits.sort()
     def delta(before):
         return sum(len(replacement)-n for p,n,replacement in edits if p < before)
-    ftyp, = [r for r in roots if r.name=='ftyp']
     roots = [ftyp,moov,Atom('free',b'',0),media]
     shift = len(ftyp.encode()) + len(moov.encode()) + 8 - media.start
     for table in tables.values():
