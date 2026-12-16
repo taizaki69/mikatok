@@ -51,9 +51,8 @@ async function processFile({ buffer, file, mode, smooth }) {
   try {
     info = read(input);
     if (mode === "classic" && !smooth && !info[0]) return finish(null);
-  } catch (err) {
-    // QuickTime, extended-size atoms and fragmented MP4 need a flat MP4 first.
-    if (/Choose a video encoded|needs an AAC/.test(err.message)) throw err;
+  } catch {
+    // Probe other containers and codecs before creating a flat MP4.
     normalize = true;
   }
   py.runPython("globals().pop('raw', None); None");
@@ -76,29 +75,95 @@ async function processFile({ buffer, file, mode, smooth }) {
     let src = "input.mp4";
     const maps = ["-map", "0:v:0", "-map", "0:a:0"];
     if (normalize) {
-      stage("Preparing camera video…");
-      const base = [
+      stage("Checking video format…");
+      ff.ffprobe(
+        "-v",
+        "error",
+        "-show_streams",
+        "-of",
+        "json",
+        "-o",
+        "tracks.json",
+        src,
+      );
+      // The Wasm build can return -1 on success. Validate its JSON instead.
+      let streams;
+      try {
+        streams = JSON.parse(
+          ff.FS.readFile("tracks.json", { encoding: "utf8" }),
+        ).streams;
+      } catch {
+        streams = null;
+      }
+      if (!streams?.length)
+        throw Error(
+          "Could not open this video. Check that the file is complete and plays on your device.",
+        );
+      const video = streams.find(
+        (s) => s.codec_type === "video" && !s.disposition?.attached_pic,
+      );
+      const audio = streams.find((s) => s.codec_type === "audio");
+      if (!video) throw Error("Could not find a video track in this file.");
+      const copy = ["h264", "hevc"].includes(video.codec_name);
+      if (
+        (!copy || smooth) &&
+        ["smpte2084", "arib-std-b67"].includes(video.color_transfer)
+      )
+        throw Error(
+          copy
+            ? "Turn off Smooth for HDR footage."
+            : "The codec requires an SDR export for this HDR clip.",
+        );
+      const copyAudio =
+        audio?.codec_name === "aac" &&
+        audio.profile === "LC" &&
+        audio.channels <= 2 &&
+        ["44100", "48000"].includes(audio.sample_rate);
+      stage(copy ? "Preparing video tracks…" : "Converting video to H.264…");
+      run([
         "-i",
         src,
-        ...maps,
+        ...(!audio ? ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"] : []),
+        "-map",
+        "0:" + video.index,
+        "-map",
+        audio ? "0:" + audio.index : "1:a:0",
         "-map_metadata",
         "-1",
         "-map_chapters",
         "-1",
-        "-c:v",
-        "copy",
-      ];
-      // Preserve AAC when possible. QuickTime PCM cannot be copied into MP4.
-      ff.reset();
-      if (ff.exec("-v", "error", ...base, "-c:a", "copy", "flat.mp4") !== 0)
-        run([...base, "-c:a", "aac", "-b:a", "256k", "flat.mp4"]);
+        ...(copy
+          ? ["-c:v", "copy"]
+          : [
+              "-vf",
+              "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+              "-vsync",
+              "0",
+              "-c:v",
+              "libx264",
+              "-pix_fmt",
+              "yuv420p",
+              "-preset",
+              "veryfast",
+              "-threads",
+              "1",
+              "-crf",
+              "17",
+            ]),
+        ...(copyAudio
+          ? ["-c:a", "copy"]
+          : ["-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k"]),
+        ...(!audio ? ["-shortest"] : []),
+        "flat.mp4",
+      ]);
       ff.FS.unlink(src);
       src = "flat.mp4";
       info = read(ff.FS.readFile(src));
       if (mode === "classic" && !smooth) return finish(null);
       py.runPython("del raw");
     }
-    const [pcm, w, h, seconds, fps, hdr] = info;
+    const [pcm, w, h, seconds, fps, hdr, standardAudio] = info;
+    const audioOptions = standardAudio ? [] : ["-ar", "48000", "-ac", "2"];
     if (smooth && hdr) throw Error("Turn off Smooth for HDR footage.");
     if (smooth) {
       const scale = Math.min(1, 1080 / Math.min(w, h), 1920 / Math.max(w, h));
@@ -145,6 +210,7 @@ async function processFile({ buffer, file, mode, smooth }) {
         "aac",
         "-b:a",
         "160k",
+        ...audioOptions,
         "-map_metadata",
         "-1",
         "-map_chapters",
@@ -167,6 +233,7 @@ async function processFile({ buffer, file, mode, smooth }) {
         "aac",
         "-b:a",
         "256k",
+        ...audioOptions,
         "fixed.mp4",
       ]);
       ff.FS.unlink(src);
@@ -239,6 +306,7 @@ onmessage = ({ data }) =>
       .pop();
     console.error(err);
     postMessage({
+      retryable: err instanceof WebAssembly.RuntimeError,
       error: /^(ValueError: |Turn off|The codec|Could not)/.test(msg)
         ? msg.replace("ValueError: ", "")
         : `${step} failed (${err?.name || "engine error"}). Reload the page and retry in Safari or Chrome.`,

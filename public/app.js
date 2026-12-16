@@ -49,7 +49,8 @@ function drawWave() {
     }
   }
 }
-new ResizeObserver(drawWave).observe(drop);
+if (window.ResizeObserver) new ResizeObserver(drawWave).observe(drop);
+else drawWave();
 
 let clip, worker, previewURL, outputURL, shareFile;
 $("share").onclick = async () => {
@@ -95,8 +96,14 @@ function reset() {
 }
 function load(file) {
   if (!file || worker) return;
-  if (!/\.(mp4|mov)$/i.test(file.name) || !file.size) {
-    notice("Choose a non-empty MP4 or MOV video.", true);
+  if (
+    !file.size ||
+    (!/\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(file.name) &&
+      !/^video\/(mp4|quicktime|x-m4v|webm|x-matroska|x-msvideo)$/i.test(
+        file.type,
+      ))
+  ) {
+    notice("Choose a non-empty MP4, MOV, M4V, WebM, MKV or AVI video.", true);
     picker.value = "";
     return;
   }
@@ -157,74 +164,88 @@ run.onclick = async () => {
   }
   const mode = document.querySelector("[name=mode]:checked").value,
     smooth = $("smooth").checked;
+  if (!window.WebAssembly || !window.Worker || !clip.arrayBuffer) {
+    notice(
+      "This browser cannot run the video engine. Open the page in an updated standalone browser.",
+      true,
+    );
+    return;
+  }
   preview.pause();
   notice("Starting…");
   $("settings").disabled = $("remove").disabled = true;
   $("settings").classList.add("busy");
   run.firstChild.nodeValue = "Cancel ";
-  try {
-    const job = (worker = new Worker(workerURL));
-    job.onerror = () => {
-      if (job === worker) {
+  return startJob(false);
+  async function startJob(retried) {
+    try {
+      const job = (worker = new Worker(workerURL));
+      job.onerror = () => {
+        if (job === worker) {
+          stop();
+          notice(
+            "Processing stopped. Try a shorter clip or reload to restore the engine.",
+            true,
+          );
+        }
+      };
+      job.onmessage = ({ data }) => {
+        if (worker !== job) return;
+        if (data.message) {
+          notice(data.message);
+          return;
+        }
+        if (data.retryable && !retried) {
+          job.terminate();
+          return startJob(true);
+        }
+        stop();
+        if (data.error) {
+          notice(data.error, true);
+          return;
+        }
+        const out = new Blob([data.data], { type: "video/mp4" });
+        $("save").href = outputURL = URL.createObjectURL(out);
+        $("save").download =
+          clip.name.replace(/\.[^.]+$/, "") +
+          "-mikatok-" +
+          mode +
+          (smooth ? "-smooth" : "") +
+          ".mp4";
+        if (navigator.share && navigator.canShare) {
+          try {
+            shareFile = new File([out], $("save").download, { type: out.type });
+            $("share").hidden = !navigator.canShare({ files: [shareFile] });
+          } catch {
+            $("share").hidden = true;
+          }
+        }
+        $("save").hidden = $("again").hidden = false;
+        run.hidden = true;
+        notice(
+          "Ready to download · " +
+            size(out.size) +
+            (mode === "classic"
+              ? " · Preview the audio ending before posting."
+              : ""),
+        );
+        $("save").focus();
+      };
+      notice(retried ? "Restarting the video engine…" : "Reading video…");
+      try {
+        const buffer = await clip.arrayBuffer();
+        if (worker === job) job.postMessage({ buffer, mode, smooth }, [buffer]);
+      } catch {
+        if (worker !== job) return;
         stop();
         notice(
-          "Processing stopped. Try a shorter clip or reload to restore the engine.",
+          "Could not read the video. Save it to your device and choose it again.",
           true,
         );
       }
-    };
-    job.onmessage = ({ data }) => {
-      if (worker !== job) return;
-      if (data.message) {
-        notice(data.message);
-        return;
-      }
-      stop();
-      if (data.error) {
-        notice(data.error, true);
-        return;
-      }
-      const out = new Blob([data.data], { type: "video/mp4" });
-      $("save").href = outputURL = URL.createObjectURL(out);
-      $("save").download =
-        clip.name.replace(/\.[^.]+$/, "") +
-        "-mikatok-" +
-        mode +
-        (smooth ? "-smooth" : "") +
-        ".mp4";
-      if (navigator.share && navigator.canShare) {
-        try {
-          shareFile = new File([out], $("save").download, { type: out.type });
-          $("share").hidden = !navigator.canShare({ files: [shareFile] });
-        } catch {
-          $("share").hidden = true;
-        }
-      }
-      $("save").hidden = $("again").hidden = false;
-      run.hidden = true;
-      notice(
-        "Ready to download · " +
-          size(out.size) +
-          (mode === "classic"
-            ? " · Preview the audio ending before posting."
-            : ""),
-      );
-      $("save").focus();
-    };
-    notice("Reading video…");
-    try {
-      const buffer = await clip.arrayBuffer();
-      if (worker === job) job.postMessage({ buffer, mode, smooth }, [buffer]);
     } catch {
-      if (worker !== job) return;
       stop();
-      notice(
-        "Could not read the video. Save it to your device and choose it again.",
-        true,
-      );
+      notice("This browser could not start a worker.", true);
     }
-  } catch {
-    stop();
-    notice("This browser could not start a worker.", true);
   }
 };

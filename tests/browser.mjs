@@ -79,6 +79,19 @@ try {
     assert.equal(streams[0].nb_frames, "36");
     assert.equal(streams.length, mode === "classic" ? 2 : 4);
     assert.equal(streams[0].codec_name, codec);
+    assert.equal(streams[1].codec_name, "aac");
+    execFileSync("ffmpeg", [
+      "-v",
+      "error",
+      "-xerror",
+      "-i",
+      path,
+      "-map",
+      "0:v:0",
+      "-f",
+      "null",
+      "-",
+    ]);
     console.log(file.suggestedFilename(), "passed");
   }
   for (const mode of ["classic", "max"]) {
@@ -157,6 +170,40 @@ try {
     }
     await page.click("#remove");
   }
+  for (const [name, args] of [
+    ["screen.webm", ["-c:v", "libvpx", "-c:a", "libopus"]],
+    ["recording.mkv", ["-c:v", "copy", "-c:a", "libopus"]],
+    ["editor.avi", ["-c:v", "mpeg4", "-c:a", "libmp3lame"]],
+    [
+      "mono.m4v",
+      ["-c:v", "copy", "-ar", "32000", "-ac", "1", "-c:a", "aac", "-f", "mp4"],
+    ],
+    ["silent.MP4", ["-c:v", "copy", "-an"]],
+    ["camera.MOV", ["-c:v", "copy", "-c:a", "pcm_s16le"]],
+    [
+      "fragmented.mp4",
+      ["-c", "copy", "-movflags", "+empty_moov+frag_keyframe"],
+    ],
+  ]) {
+    const input = join(temp, name);
+    execFileSync("ffmpeg", ["-v", "error", "-i", src, ...args, input]);
+    await page.setInputFiles("#file", input);
+    await check("classic", false);
+    if (name === "screen.webm") await check("max", true);
+    await page.click("#remove");
+  }
+  await page.setInputFiles("#file", {
+    name: "broken.mp4",
+    mimeType: "video/mp4",
+    buffer: Buffer.from("broken"),
+  });
+  await page.click("#run");
+  await page.locator("#notice.error").waitFor({ timeout: 90000 });
+  assert.match(
+    await page.innerText("#notice"),
+    /Could not open|Could not find/,
+  );
+  assert(await page.isEnabled("#run"));
   assert(
     network.every(([url, method]) => method === "GET" && url.startsWith(base)),
   );

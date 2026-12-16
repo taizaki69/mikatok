@@ -8,8 +8,7 @@ Your clips stay on your device. No account or tracking.</p>
   <a href="https://taizaki69.github.io/mikatok/"><strong>Launch Mikatok ↗</strong></a> ·
   <a href="#choose-a-mode">Compare modes</a> ·
   <a href="docs/mobile.png">Mobile preview</a> ·
-  <a href="#run-locally">Run locally</a> ·
-  <a href="docs/development.md#publish-to-github-pages">Deploy to GitHub Pages</a>
+  <a href="#run-locally">Run locally</a>
 </p>
 
 ![Mikatok editor with a video drop zone, Classic and Max modes, and the optional Smooth switch](docs/desktop.png)
@@ -20,15 +19,17 @@ Start with **Classic** and leave **Smooth** off to keep your original resolution
 
 | Mode | What changes | What to check |
 | --- | --- | --- |
-| **Classic** | Keeps the picture and replaces the last four AAC audio packets. | Some players mute the ending or reject the audio change. |
-| **Max** | Keeps the picture and rebuilds the audio into three tracks. | A short silent tail can make the video appear longer. |
+| **Classic** | Copies H.264 or HEVC video and replaces the last four AAC audio packets. | Some players mute the ending or reject the audio change. |
+| **Max** | Copies H.264 or HEVC video and rebuilds the audio into three tracks. | A short silent tail can make the video appear longer. |
 | **Smooth** | Re-encodes video before Classic or Max, up to 1080p at 60 fps. | A 1440p120 clip becomes 1080p60. Use only for SDR. |
 
 **Keep your original and check the exported audio before posting.** TikTok decides which quality viewers receive.
 
 ## Supported files
 
-Choose a short **MP4 or MOV** with H.264 or HEVC video and mono or stereo AAC audio at 44.1 or 48 kHz. PCM camera audio is converted to AAC. An audio track is required. Camera files with unusual layouts are repackaged locally when needed.
+Mikatok accepts **MP4, MOV, M4V, WebM, MKV and AVI**. For the fastest export, choose a short H.264 or HEVC clip with mono or stereo AAC audio at 44.1 or 48 kHz.
+
+Classic and Max copy compatible H.264 and HEVC video. Other supported SDR video codecs are converted to H.264, which takes longer and can reduce detail. Mikatok converts incompatible audio to AAC and adds a silent track to clips without audio. Support depends on the codecs inside the file.
 
 **On phones**, keep the tab open until processing finishes. Tap **Download MP4** or **Share or save video** if your browser offers it. HEVC playback depends on your device. If the preview is unavailable, you can still optimize. For wider playback support, use Smooth on SDR clips to export H.264.
 

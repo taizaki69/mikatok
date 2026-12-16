@@ -33,7 +33,9 @@ def inspect_video(raw):
         if offset >= 0 and int.from_bytes(avc.body[offset+10:offset+12],"big") in (16,18):
             hdr = True
     w,h = [int.from_bytes(avc.body[i:i+2],'big') for i in (24,26)]
-    return [pcm,w,h,seconds,fps,hdr]
+    sound = table(entries["mp4a"]).one("stsd/mp4a").body if not pcm else None
+    standard_audio = sound is not None and uint(sound, 24) >> 16 in (44100, 48000) and int.from_bytes(sound[16:18],"big") in (1,2)
+    return [pcm,w,h,seconds,fps,hdr,standard_audio]
 
 def package(data, quiet):
     if quiet is None:
