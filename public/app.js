@@ -50,7 +50,15 @@ function drawWave() {
 }
 new ResizeObserver(drawWave).observe(drop);
 
-let clip, worker, previewURL, outputURL;
+let clip, worker, previewURL, outputURL, shareFile;
+$("share").onclick = async () => {
+  try {
+    await navigator.share({ files: [shareFile] });
+  } catch (err) {
+    if (err.name !== "AbortError")
+      notice("Sharing failed. Use Download MP4 instead.", true);
+  }
+};
 const size = (bytes) => (bytes / 1048576).toFixed(1) + " MB";
 function notice(msg = "", error = false) {
   $("notice").hidden = !msg;
@@ -66,7 +74,8 @@ function stop() {
 }
 function invalidate() {
   if (outputURL) URL.revokeObjectURL(outputURL);
-  outputURL = null;
+  outputURL = shareFile = null;
+  $("share").hidden = true;
   $("save").hidden = $("again").hidden = true;
   run.hidden = false;
   notice();
@@ -104,6 +113,11 @@ function load(file) {
         preview.duration.toFixed(1) + " s",
       ].join(" · ");
   };
+  preview.onerror = () => {
+    if (clip === file && preview.getAttribute("src"))
+      $("info").textContent =
+        size(file.size) + " · Preview unavailable. You can still optimize.";
+  };
   preview.src = previewURL = URL.createObjectURL(file);
 }
 drop.onclick = (e) => {
@@ -130,7 +144,7 @@ $("again").onclick = () => {
   $("choose").focus();
 };
 $("settings").onchange = invalidate;
-run.onclick = () => {
+run.onclick = async () => {
   if (worker) {
     stop();
     notice("Canceled. Your original is unchanged.");
@@ -177,6 +191,14 @@ run.onclick = () => {
         mode +
         (smooth ? "-smooth" : "") +
         ".mp4";
+      if (navigator.share && navigator.canShare) {
+        try {
+          shareFile = new File([out], $("save").download, { type: out.type });
+          $("share").hidden = !navigator.canShare({ files: [shareFile] });
+        } catch {
+          $("share").hidden = true;
+        }
+      }
       $("save").hidden = $("again").hidden = false;
       run.hidden = true;
       notice(
@@ -188,7 +210,18 @@ run.onclick = () => {
       );
       $("save").focus();
     };
-    job.postMessage({ file: clip, mode, smooth });
+    notice("Reading video…");
+    try {
+      const buffer = await clip.arrayBuffer();
+      if (worker === job) job.postMessage({ buffer, mode, smooth }, [buffer]);
+    } catch {
+      if (worker !== job) return;
+      stop();
+      notice(
+        "Could not read the video. Save it to your device and choose it again.",
+        true,
+      );
+    }
   } catch {
     stop();
     notice("This browser could not start a worker.", true);

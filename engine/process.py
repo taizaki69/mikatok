@@ -1,9 +1,9 @@
-from haze import PREFIX, parse, uint, convert, samples
+from haze import VIDEO, PREFIX, parse, uint, convert, samples
 from haze_max import table, rebuild
 
 def inspect_video(raw):
     # QuickTime metadata has a different prefix. Leave it opaque during inspection.
-    skip = {name: PREFIX.pop(name) for name in ("meta","avc1","mp4a")}
+    skip = {name: PREFIX.pop(name) for name in ("meta",*VIDEO,"mp4a")}
     try:
         roots = parse(memoryview(raw))
     finally:
@@ -14,9 +14,10 @@ def inspect_video(raw):
         if track.name == 'trak':
             entry = table(track).one('stsd').children[0]
             entries[entry.name] = track
-    video = entries.get('avc1')
+    codec = next((key for key in VIDEO if key in entries), None)
+    video = entries.get(codec)
     if not video:
-        raise ValueError('Choose a video encoded in H.264 (AVC).')
+        raise ValueError('Choose a video encoded in H.264 or HEVC.')
     pcm = any(tag in entries for tag in ('sowt','twos','lpcm','in24'))
     if 'mp4a' not in entries and not pcm:
         raise ValueError('The video needs an AAC or PCM audio track.')
@@ -25,7 +26,7 @@ def inspect_video(raw):
         raise ValueError('This file uses unsupported 64-bit timing.')
     seconds = uint(header,16) / uint(header,12)
     fps = uint(table(video).one('stsz').body,8) / seconds
-    avc = table(video).one('stsd/avc1')
+    avc = table(video).one('stsd/' + codec)
     hdr = False
     for signature in (b"colrnclx", b"colrnclc"):
         offset = bytes(avc.body).find(signature,78)

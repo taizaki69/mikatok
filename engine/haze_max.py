@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline Max reconstruction for tested H.264 and AAC MP4s."""
-from haze import Atom, parse, word, uint, samples, require, TAG
+from haze import Atom, parse, word, uint, samples, require, TAG, VIDEO
 
 
 def fields(*nums):
@@ -34,7 +34,7 @@ def rebuild(data, silence):
     moov, = [n for n in roots if n.name=='moov']
     vid,main,aux = [n for n in moov.children if n.name=='trak']
     vt,mt,at = map(table,(vid,main,aux))
-    avc = vt.one('stsd/avc1')
+    avc, = [entry for entry in vt.one('stsd').children if entry.name in VIDEO]
     avc.body = bytes(avc.body[:42])+bytes(32)+bytes(avc.body[74:])
     meta = moov.one('udta/meta')
     meta.one('hdlr').set32(12,0)

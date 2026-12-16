@@ -4,7 +4,8 @@ import struct
 
 TAG = b'Haze Quality Method https://hazemethod.xyz | Haze Classic'
 PREFIX = {k: 0 for k in 'moov trak edts mdia minf stbl udta ilst'.split()}
-PREFIX.update(meta=4, stsd=8, avc1=78, mp4a=28)
+VIDEO = ("avc1", "hvc1", "hev1")
+PREFIX.update(hvc1=78, hev1=78, meta=4, stsd=8, avc1=78, mp4a=28)
 
 
 def require(ok, message):
@@ -133,13 +134,14 @@ def convert(data, keep_audio=False):
                 rescale(elst, 8+12*i)
         table = track.one('mdia/minf/stbl')
         entry, = table.one('stsd').children
-        require(entry.name in ('avc1','mp4a','tmcd') and entry.name not in tables,
+        require(entry.name in (*VIDEO,'mp4a','tmcd') and entry.name not in tables,
                 'Expected AVC, AAC and optional timecode')
         tables[entry.name] = table
         entry.children = [c for c in entry.children if c.name != 'btrt']
         require(not any(c.name in ('saio','co64') for c in table.children), 'Unsupported offsets')
-        if entry.name == 'avc1':
-            require(entry.one('avcC').body[4] & 3 == 3, 'Expected four-byte NAL lengths')
+        if entry.name in VIDEO:
+            if entry.name == 'avc1':
+                require(entry.one('avcC').body[4] & 3 == 3, 'Expected four-byte NAL lengths')
             entry.body = bytes(entry.body[:42])+bytes(32)+bytes(entry.body[74:])
         elif entry.name == 'mp4a' and not keep_audio:
             rate = uint(entry.body, 24) >> 16
@@ -153,8 +155,8 @@ def convert(data, keep_audio=False):
             channels = (asc >> 3) & 15
             require(asc >> 7 == (2 << 4) + index and channels in (1,2),
                     'Expected AAC-LC mono or stereo')
-    require('avc1' in tables and 'mp4a' in tables, 'Missing AVC or AAC track')
-    video, audio = tables['avc1'], tables['mp4a']
+    codec, = [key for key in VIDEO if key in tables]
+    video, audio = tables[codec], tables['mp4a']
     for header in [mv]+[t.one(key) for t in tracks for key in ('tkhd','mdia/mdhd')]:
         require(header.body[0]==0, 'Version 0 timing required')
         header.set32(4,0)
@@ -173,10 +175,10 @@ def convert(data, keep_audio=False):
         cursor = p+size
     pos, size = v[0]
     cut = 0
-    if data[pos+4] & 31 == 6 and data[pos+5] == 5:
+    if (codec == 'avc1' and size > 6 and data[pos+4] & 31 == 6 and data[pos+5] == 5
+            and b"x264 -" in bytes(data[pos+6:pos+min(uint(data,pos)+4,64)])):
         cut = uint(data, pos)+4
         require(6 < cut < size, 'Invalid leading SEI')
-        require(b"x264 -" in data[pos+6:pos+min(cut,64)], "Unrecognized encoder SEI")
         video.one('stsz').set32(12, size-cut)
     edits = [(pos,cut,b'')] if cut else []
     if not keep_audio:

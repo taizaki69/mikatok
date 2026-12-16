@@ -8,7 +8,7 @@ async function bytes(path) {
     );
   return new Uint8Array(await response.arrayBuffer());
 }
-async function processFile({ file, mode, smooth }) {
+async function processFile({ buffer, file, mode, smooth }) {
   stage("Loading local engine…");
   importScripts("runtime/pyodide.js");
   const py = await loadPyodide({
@@ -19,17 +19,39 @@ async function processFile({ file, mode, smooth }) {
   }
   py.runPython("from process import inspect_video, package");
   stage("Reading media tracks…");
-  let input = new Uint8Array(await file.arrayBuffer());
-  py.globals.set("source", input);
-  const info = py.runPython(
-    "raw=bytearray(source.to_py())\ninspect_video(raw)",
-  );
-  const [pcm, w, h, seconds, fps, hdr] = info.toJs();
-  info.destroy();
+  let input = new Uint8Array(buffer ?? (await file.arrayBuffer()));
+  function read(data) {
+    py.globals.set("source", data);
+    py.runPython("raw=source.to_py()\ndel source");
+    const info = py.runPython("inspect_video(raw)");
+    try {
+      return info.toJs();
+    } finally {
+      info.destroy();
+    }
+  }
+  function finish(quiet) {
+    stage("Writing MP4…");
+    py.globals.set("silence", quiet);
+    const result = py.runPython(
+      "package(raw,bytes(silence.to_py()) if silence else None)",
+    );
+    const data = result.toJs();
+    postMessage({ data }, [data.buffer]);
+  }
+  let info,
+    normalize = false;
+  try {
+    info = read(input);
+    if (mode === "classic" && !smooth && !info[0]) return finish(null);
+  } catch (err) {
+    // QuickTime, extended-size atoms and fragmented MP4 need a flat MP4 first.
+    if (/Choose a video encoded|needs an AAC/.test(err.message)) throw err;
+    normalize = true;
+  }
+  py.runPython("globals().pop('raw', None); None");
   let quiet = null;
-  if (mode === "max" || smooth || pcm) {
-    if (smooth && hdr) throw Error("Turn off Smooth for HDR footage.");
-    py.runPython("del raw,source");
+  {
     stage("Loading video codecs…");
     importScripts("runtime/ffmpeg-core.js");
     const ff = await createFFmpegCore({
@@ -46,6 +68,31 @@ async function processFile({ file, mode, smooth }) {
     input = null;
     let src = "input.mp4";
     const maps = ["-map", "0:v:0", "-map", "0:a:0"];
+    if (normalize) {
+      stage("Preparing camera video…");
+      const base = [
+        "-i",
+        src,
+        ...maps,
+        "-map_metadata",
+        "-1",
+        "-map_chapters",
+        "-1",
+        "-c:v",
+        "copy",
+      ];
+      // Preserve AAC when possible. QuickTime PCM cannot be copied into MP4.
+      ff.reset();
+      if (ff.exec("-v", "error", ...base, "-c:a", "copy", "flat.mp4") !== 0)
+        run([...base, "-c:a", "aac", "-b:a", "256k", "flat.mp4"]);
+      ff.FS.unlink(src);
+      src = "flat.mp4";
+      info = read(ff.FS.readFile(src));
+      if (mode === "classic" && !smooth) return finish(null);
+      py.runPython("del raw");
+    }
+    const [pcm, w, h, seconds, fps, hdr] = info;
+    if (smooth && hdr) throw Error("Turn off Smooth for HDR footage.");
     if (smooth) {
       const scale = Math.min(1, 1080 / Math.min(w, h), 1920 / Math.max(w, h));
       const filters = [];
@@ -173,20 +220,14 @@ async function processFile({ file, mode, smooth }) {
     }
     py.globals.set("source", ff.FS.readFile(src));
     ff.FS.unlink(src);
-    py.runPython("raw=bytearray(source.to_py())");
+    py.runPython("raw=source.to_py()\ndel source");
   }
-  stage("Writing MP4…");
-  py.globals.set("silence", quiet);
-  const result = py.runPython(
-    "package(raw,bytes(silence.to_py()) if silence else None)",
-  );
-  const data = result.toJs();
-  postMessage({ data }, [data.buffer]);
+  finish(quiet);
 }
 onmessage = ({ data }) =>
   processFile(data).catch((err) => {
     const msg = String(err.message).trim().split("\n").pop();
-    console.error(err);
+    console.error(String(err), err.stack);
     postMessage({
       error: /^(ValueError: |Turn off|The codec|Could not)/.test(msg)
         ? msg.replace("ValueError: ", "")

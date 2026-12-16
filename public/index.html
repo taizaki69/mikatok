@@ -20,7 +20,7 @@
 <svg viewBox="0 0 106 88" class="folder" aria-hidden="true">
 <defs><linearGradient id="back" x2="0.4" y2="1"><stop stop-color="#edffbf"/><stop offset=".6" stop-color="#9fe83e"/><stop offset="1" stop-color="#487616"/></linearGradient><linearGradient id="front" x2=".25" y2="1"><stop stop-color="#d4ff83"/><stop offset="1" stop-color="#8cd623"/></linearGradient></defs>
 <g transform="rotate(-8 53 45)"><path fill="url(#back)" d="M11 62V19q0-7 7-7h21l10 9h34q7 0 7 7v40H17Z"/><rect x="23" y="26" width="63" height="39" rx="4" fill="#efffd6" transform="rotate(-3 54 43)"/><path fill="url(#front)" stroke="#d3ff80" d="M14 68 19 38q1-5 6-5h66q6 0 5 6l-6 31q-1 6-7 6H20q-7 0-6-8Z"/><path fill="#273a12" d="M49 46q0-2 2-1l13 8q2 1 0 2l-14 8q-2 1-2-1Z"/></g></svg>
-<h2>Drop your video here</h2><p>MP4 or MOV · H.264 video with audio</p>
+<h2>Drop your video here</h2><p>MP4 or MOV · H.264 or HEVC with audio</p>
 <button class="choose" id="choose"><i data-icon="upload"></i>Choose video</button></div>
 <div id="loaded" hidden><video id="preview" controls playsinline preload="metadata"></video>
 <div class="filebar"><i data-icon="film"></i><div><strong id="name"></strong><small id="info"></small></div><button id="remove" aria-label="Remove video"><i data-icon="x"></i></button></div></div>
@@ -34,6 +34,7 @@
 </fieldset>
 <button class="primary" id="run">Optimize video <i data-icon="arrow-right"></i></button>
 <a hidden id="save" class="primary" download>Download MP4 <i data-icon="download"></i></a>
+<button hidden id="share">Share or save video</button>
 <button hidden id="again">Optimize another video</button>
 </section>
 </div>
@@ -45,6 +46,6 @@
 <h3>Classic</h3><p>Preserves the picture and changes the last four AAC packets. The final fraction of a second may sound different or cause playback or editing errors.</p>
 <h3>Max</h3><p>Copies the video and builds three AAC tracks. Some players show a slightly longer duration or select a different track.</p>
 <h3>Smooth</h3><p>Runs a slower two-pass encode before either mode. It can reduce detail, resolution and frame rate. Browser encoding is an approximation and differs from desktop encoding.</p>
-<h3>Supported formats</h3><p>Use short, non-fragmented H.264 MP4 or MOV clips with mono or stereo AAC at 44.1 or 48 kHz, or PCM camera audio. Smooth is for SDR. Large clips may exceed your device’s memory.</p>
+<h3>Supported formats</h3><p>Use short H.264 or HEVC MP4 or MOV clips with mono or stereo AAC at 44.1 or 48 kHz, or PCM camera audio. HEVC preview depends on your device. You can still optimize without a preview. Smooth converts SDR to H.264. Keep this tab open during processing. Large clips may exceed your device’s memory.</p>
 <p>Keep your original. These changes cannot guarantee TikTok playback quality. Mikatok is independent of TikTok and Haze.</p></dialog>
 </body></html>

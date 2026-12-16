@@ -387,7 +387,8 @@ footer button svg {
 #loaded {
   background: #090a0a;
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 video {
   width: 100%;
@@ -410,6 +411,9 @@ video {
   white-space: nowrap;
 }
 .filebar button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
   margin-left: auto;
   padding: 8px;
 }
@@ -421,7 +425,9 @@ video {
 #notice.error {
   color: #ffab96;
 }
+#share,
 #again {
+  min-height: 44px;
   width: 100%;
   margin-top: 14px;
 }
@@ -524,6 +530,10 @@ dialog button {
   }
   #drop {
     height: 337px;
+  }
+  .filebar {
+    padding: 10px 8px 10px 14px;
+    gap: 8px;
   }
   .folder {
     width: 75px;

@@ -28,7 +28,9 @@ Start with **Classic** and leave **Smooth** off to keep your original resolution
 
 ## Supported files
 
-Use a short H.264 MP4 with mono or stereo AAC audio at 44.1 or 48 kHz. Camera MOV files with PCM audio have experimental support. HEVC and videos without an audio track are unsupported.
+Choose a short **MP4 or MOV** with H.264 or HEVC video and mono or stereo AAC audio at 44.1 or 48 kHz. PCM camera audio is converted to AAC. An audio track is required. Camera files with unusual layouts are repackaged locally when needed.
+
+**On phones**, keep the tab open until processing finishes. Tap **Download MP4** or **Share or save video** if your browser offers it. HEVC playback depends on your device. If the preview is unavailable, you can still optimize. For wider playback support, use Smooth on SDR clips to export H.264.
 
 Processing runs in a browser worker using Pyodide and FFmpeg.wasm. The first conversion downloads the tools. Video data and filenames stay local. Large clips can exceed available memory, especially on phones.
 
