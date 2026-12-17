@@ -279,7 +279,7 @@ run.onclick = async () => {
           "Ready to download · " +
             size(out.size) +
             (mode === "classic"
-              ? " · Preview the audio ending before posting."
+              ? " · Listen to the end before posting."
               : ""),
         );
         $("save").focus();

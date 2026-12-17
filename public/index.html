@@ -32,10 +32,10 @@
 </section>
 <section class="settings">
 <h2><i data-icon="sliders-horizontal"></i>Output settings</h2>
-<fieldset id="settings"><legend>Optimization mode</legend>
-<label class="mode"><input type="radio" name="mode" value="classic" checked><i data-icon="zap"></i><span><strong>Classic</strong><small>Start here for most videos. Fastest on phones with Smooth off.</small></span></label>
-<label class="mode"><input type="radio" name="mode" value="max"><i data-icon="layers"></i><span><strong>Max</strong><small>Try this if Classic cuts off the last bit of audio. Max rebuilds the audio tracks.</small></span></label>
-<label class="smooth"><span><strong>Smooth <span class="optional">Optional with either mode</span></strong><small>Turn on for wider playback support. Converts SDR video to H.264, up to 1080p at 60 fps.</small></span><input type="checkbox" role="switch" id="smooth"></label>
+<fieldset id="settings"><legend>Which one should I pick?</legend>
+<label class="mode"><input type="radio" name="mode" value="classic" checked><i data-icon="zap"></i><span><strong>Classic</strong><small>Pick this first. It’s quick and keeps most videos looking the same.</small></span></label>
+<label class="mode"><input type="radio" name="mode" value="max"><i data-icon="layers"></i><span><strong>Max</strong><small>Try this if Classic cuts off the last word or beat.</small></span></label>
+<label class="smooth"><span><strong>Smooth <span class="optional">Works with both</span></strong><small>Leave this off unless your video won’t play on another device. It takes longer and may make the picture less sharp.</small></span><input type="checkbox" role="switch" id="smooth"></label>
 </fieldset>
 <button class="primary" id="run">Optimize video <i data-icon="arrow-right"></i></button>
 <a hidden id="save" class="primary" download>Download MP4 <i data-icon="download"></i></a>
@@ -47,26 +47,26 @@
 <footer><span><i data-icon="shield-check"></i> Your video stays on this device</span><button id="formats">Supported formats <i data-icon="arrow-up-right"></i></button></footer>
 <section class="tips" aria-labelledby="tips-title">
 <h2 id="tips-title">How to keep your TikTok uploads sharp</h2>
-<p>Start with the original video from your camera or editor. Choose <strong>Classic</strong>, leave <strong>Smooth</strong> off and select <strong>Optimize video</strong>. Download the MP4 and check the last second of audio before posting.</p>
-<details><summary>When should I choose Max instead of Classic?</summary>
-<p>Try Max if the last word or beat sounds clipped after a Classic export. Max rebuilds the audio as three AAC tracks. It takes longer, and some players may choose a different track. With Smooth off, both modes copy compatible video, so switching to Max won’t make the picture sharper.</p></details>
-<details><summary>Which setting keeps my original resolution and frame rate?</summary>
-<p>Classic and Max copy compatible H.264 or HEVC video when Smooth is off. For example, a 1440p clip at 120 fps stays 1440p at 120 fps in the exported MP4. TikTok decides which versions viewers can play.</p></details>
-<details><summary>When should I use Smooth for 1080p and 60 fps?</summary>
-<p>Use Smooth if you want a widely compatible H.264 file from an SDR clip. It limits a vertical video to 1080 × 1920 and up to 60 fps. A 30 fps video stays at 30 fps. Re-encoding takes longer and can soften fine detail.</p></details>
+<p>Use the original video from your camera or editor. Pick <strong>Classic</strong>, leave <strong>Smooth</strong> off and tap <strong>Optimize video</strong>. Save the new video and listen to the last second before posting.</p>
+<details><summary>Will Max make my video look better?</summary>
+<p>No. Max changes how the sound is saved. If Classic cuts off the end of a song or someone’s last word, try Max on the original video. Play it back to see which one sounds better.</p></details>
+<details><summary>Will Smooth make my video smoother?</summary>
+<p>Smooth helps your video play on more devices. It won’t turn a 30 fps clip into a 60 fps clip. It can make a very sharp video look softer, so leave it off if your video already plays well.</p></details>
+<details><summary>Can I keep 4K or 120 fps?</summary>
+<p>Leave Smooth off. Classic and Max can keep the original picture size and frame rate for most phone videos. Smooth saves videos at up to 1080p and 60 fps. TikTok still decides what quality viewers see.</p></details>
 <details><summary>Can Mikatok fix a blurry TikTok video?</summary>
 <p>Compression can remove detail that an optimizer cannot restore. If you still have the original, use it instead of a copy saved from a social app. Mikatok prepares your file before upload. TikTok may still compress it.</p></details>
 <details><summary>Is Mikatok a free alternative to Haze?</summary>
 <p>Yes. Mikatok is an independent, open-source video optimizer with Classic, Max and Smooth settings inspired by Haze. It runs on your device without an account or credits. Classic and Max matched Haze exports in our tests on selected clips. Smooth uses a browser encoder, so its output can differ.</p></details>
 <details><summary>How do I convert an iPhone MOV or a WebM recording to MP4?</summary>
-<p>Tap <strong>Choose video</strong> and pick the recording. Start with Classic, then download the MP4 or use the share menu on supported phones. If your device struggles to play HEVC, try Smooth on an SDR clip to convert it to H.264.</p></details>
+<p>Tap <strong>Choose video</strong> and pick the recording. Start with Classic, then download the MP4 or use the share menu on supported phones. If the saved video won’t play on another device, try again with Smooth on.</p></details>
 </section>
 </main>
 <dialog id="guide"><button id="close" aria-label="Close"><i data-icon="x"></i></button><h2>How it works</h2>
-<p>Choose one clip, pick a mode, then download your MP4. Mikatok loads open-source codecs and runs them in this tab. Your video stays in browser memory. Closing the tab discards the result.</p>
-<h3>Classic</h3><p>Start here for most clips, especially on slower phones. Leave Smooth off to keep the original resolution and frame rate of compatible videos. Classic changes the last four AAC audio packets, so listen to the ending before posting.</p>
-<h3>Max</h3><p>Try Max if Classic clips the last word or beat. It rebuilds the audio into three AAC tracks. The picture quality is the same as Classic with the same video settings. Check which track your player selects and listen for extra silence at the end.</p>
-<h3>Smooth</h3><p>Turn this on with either mode if your SDR clip is hard to play or you need H.264. Smooth takes longer and can soften detail. A 1440p video at 120 fps becomes 1080p at 60 fps. Leave it off for HDR or to keep higher frame rates.</p>
-<h3>Supported formats</h3><p>For best results, use short H.264 or HEVC clips. Other supported SDR codecs are converted to H.264. Clips without audio get a silent track. HEVC preview depends on your device. You can still optimize without a preview. Smooth converts SDR to H.264. Keep this tab open during processing. Large clips may exceed your device’s memory.</p>
-<p>Keep your original. These changes cannot guarantee TikTok playback quality. Mikatok is independent of TikTok and Haze.</p></dialog>
+<p>Choose your video, tap <strong>Optimize video</strong> and save the new copy before closing this page. Your original stays the same.</p>
+<h3>Classic · Start here</h3><p>Use this for most videos. It’s quick, even on slower phones. Listen to the end before you post. Sometimes the sound stops a little early.</p>
+<h3>Max · Try it for sound problems</h3><p>If the last word or beat is missing, choose your original video and try Max. It saves the sound a different way. It won’t make the picture sharper.</p>
+<h3>Smooth · If the video won’t play</h3><p>You can turn this on with Classic or Max. It saves a copy that more devices can play. It takes longer and can lower the picture quality. Leave it off for HDR, 4K or 120 fps videos.</p>
+<h3>Supported formats</h3><p>Choose an MP4, MOV, WebM, MKV, M4V or AVI file. If you can’t see a preview, you can still try to save the video. Keep this page open while you wait. If your phone runs out of space or memory, try a shorter clip.</p>
+<p>TikTok decides how your video looks after you post it. Mikatok is independent of TikTok and Haze.</p></dialog>
 </body></html>

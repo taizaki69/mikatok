@@ -15,15 +15,15 @@ Your clips stay on your device. No account or tracking.</p>
 
 ## Choose a mode
 
-**Start with Classic and leave Smooth off** for most clips. Try Max if the audio ending sounds clipped. Both modes copy compatible H.264 or HEVC video with Smooth off, so choosing Max alone won’t make the picture sharper.
+**Not sure? Pick Classic and leave Smooth off.** Save the new video and listen to the end before you post.
 
-| Setting | When to use it | What to check |
-| --- | --- | --- |
-| **Classic** | You want a fast export, especially on a slower phone. | Classic replaces the last four AAC packets. Listen for a missing final word or beat. |
-| **Max** | The ending sounds wrong after a Classic export. | Max rebuilds the audio into three AAC tracks. Check the selected track and listen for extra silence. |
-| **Smooth** | Turn it on with either mode for wider playback support or to convert SDR video to H.264. | It takes longer and caps output at 1080p and 60 fps. Leave it off for HDR, 4K or 120 fps if you want to preserve those features. |
+| Setting | When to use it |
+| --- | --- |
+| **Classic** | Start here for most videos. It’s quick and keeps most videos looking the same. |
+| **Max** | Try this if Classic cuts off the last word or beat. It changes how the sound is saved. It won’t make the picture sharper. |
+| **Smooth** | Turn this on with either choice if your saved video won’t play on another device. It takes longer and may make the picture less sharp. |
 
-**Keep your original and check the exported audio before posting.** TikTok decides which quality viewers receive.
+Leave Smooth off to keep 4K or 120 fps. With Smooth on, the limit is 1080p and 60 fps. TikTok decides what quality viewers see after you post.
 
 ## How does Mikatok compare with Haze?
 
