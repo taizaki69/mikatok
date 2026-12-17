@@ -365,6 +365,42 @@ input {
   width: 21px;
   height: 21px;
 }
+.tips {
+  margin-top: 40px;
+  border-top: 1px solid var(--line);
+  padding-top: 28px;
+  font-size: 15px;
+}
+.tips h2 {
+  font:
+    700 24px/1.25 Space,
+    sans-serif;
+  letter-spacing: -0.8px;
+}
+.tips p {
+  max-width: 78ch;
+  margin: 12px 0 20px;
+  color: #afb1b8;
+  line-height: 1.7;
+}
+.tips strong {
+  display: inline;
+  color: #f6f7f8;
+}
+.tips details {
+  border-top: 1px solid var(--line);
+}
+.tips summary {
+  padding: 16px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tips summary::marker {
+  color: var(--lime);
+}
+.tips details p {
+  margin-top: 0;
+}
 footer {
   font-size: 13px;
   color: var(--muted);
@@ -517,8 +553,8 @@ dialog button {
     max-width: 570px;
   }
   h1 {
-    font-size: 39px;
-    letter-spacing: -2.2px;
+    font-size: clamp(25px, 7.9vw, 39px);
+    letter-spacing: -0.05em;
   }
   .intro p {
     font-size: 14px;

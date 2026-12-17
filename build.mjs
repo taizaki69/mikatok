@@ -31,11 +31,41 @@ for (const font of ["manrope", "space-grotesk"]) {
 }
 copy("lucide-static/LICENSE", "icons-license.txt");
 const repo = process.env.GITHUB_REPOSITORY;
-// Keep the production Search Console tag out of forks and self-hosted builds.
-const verification =
-  repo === "taizaki69/mikatok"
-    ? '<meta name="google-site-verification" content="NuCAyM2YoSGKn97rs1_mam90UUIWd7G2Zs5SFzSzuek" />\n'
-    : "";
+// Only the official Pages build should claim this URL and Search Console property.
+let siteHead = "";
+if (repo === "taizaki69/mikatok") {
+  const url = "https://taizaki69.github.io/mikatok/";
+  const app = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: "Mikatok",
+    alternateName: "TikTok Quality Optimizer",
+    url,
+    applicationCategory: "MultimediaApplication",
+    operatingSystem: "Any",
+    browserRequirements: "Requires JavaScript and WebAssembly",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    description:
+      "Free browser-based video optimizer that prepares MP4 files for TikTok uploads on your device.",
+  };
+  siteHead = `<meta name="google-site-verification" content="NuCAyM2YoSGKn97rs1_mam90UUIWd7G2Zs5SFzSzuek" />
+<link rel="canonical" href="${url}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${url}preview.png">
+<meta property="og:image:alt" content="Mikatok video optimizer with Classic, Max and Smooth settings">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify(app)}</script>
+`;
+  cpSync("docs/desktop.png", "dist/preview.png");
+  writeFileSync(
+    "dist/sitemap.xml",
+    `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${url}</loc></url>
+</urlset>
+`,
+  );
+}
 const version = process.env.GITHUB_SHA || Date.now().toString();
 const html = readFileSync("public/index.html", "utf8").replace(
   /<i data-icon="([\w-]+)"><\/i>/g,
@@ -48,7 +78,7 @@ const html = readFileSync("public/index.html", "utf8").replace(
 writeFileSync(
   "dist/index.html",
   html
-    .replace("</head>", verification + "</head>")
+    .replace("</head>", siteHead + "</head>")
     .replace('src="app.js"', `src="app.js?v=${version}"`)
     .replace('data-repo=""', 'data-repo="' + (repo || "") + '"'),
 );

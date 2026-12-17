@@ -3,14 +3,19 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'; media-src blob:; img-src 'self' blob:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Mikatok — TikTok upload quality optimizer</title>
+<title>Free TikTok Quality Optimizer – Mikatok</title>
+<meta name="description" content="Free TikTok video optimizer for mobile and desktop. Keep the original resolution on compatible clips or export up to 1080p at 60 fps. No account or upload needed.">
+<meta property="og:title" content="Free TikTok Quality Optimizer – Mikatok">
+<meta property="og:description" content="Prepare videos for TikTok on your phone or desktop. Export an MP4 without uploading your footage or creating an account.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mikatok">
 <link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css"><script defer src="app.js"></script>
 </head>
 <body>
 <header><nav><a class="brand" href="./"><img width="38" height="36" src="logo.svg" alt="">Mikatok</a>
 <div class="tools"><button id="help"><i data-icon="circle-help"></i>How it works</button><a id="source" href="source.zip" aria-label="Download source code"><i data-icon="code-xml"></i><span>Source code</span></a></div></nav></header>
 <main>
-<div class="intro"><h1>Video optimizer<span>.</span></h1><p>Help your TikTok uploads stay sharp and smooth after compression.</p></div>
+<div class="intro"><h1>TikTok quality optimizer<span>.</span></h1><p>Help your videos stay sharp after TikTok compression. Free, right in your browser.</p></div>
 <div class="studio">
 <section id="drop" aria-label="Video input">
 <div class="grid"></div><canvas id="wave" aria-hidden="true"></canvas>
@@ -40,6 +45,20 @@
 </div>
 <div id="notice" role="status" aria-live="polite" hidden></div>
 <footer><span><i data-icon="shield-check"></i> Your video stays on this device</span><button id="formats">Supported formats <i data-icon="arrow-up-right"></i></button></footer>
+<section class="tips" aria-labelledby="tips-title">
+<h2 id="tips-title">How to keep your TikTok uploads sharp</h2>
+<p>Start with the original video from your camera or editor. Choose <strong>Classic</strong>, leave <strong>Smooth</strong> off and select <strong>Optimize video</strong>. Download the MP4 and check the last second of audio before posting.</p>
+<details><summary>Which setting keeps my original resolution and frame rate?</summary>
+<p>Classic and Max copy compatible H.264 or HEVC video when Smooth is off. For example, a 1440p clip at 120 fps stays 1440p at 120 fps in the exported MP4. TikTok decides which versions viewers can play.</p></details>
+<details><summary>When should I use Smooth for 1080p and 60 fps?</summary>
+<p>Use Smooth if you want a widely compatible H.264 file from an SDR clip. It limits a vertical video to 1080 × 1920 and up to 60 fps. A 30 fps video stays at 30 fps. Re-encoding takes longer and can soften fine detail.</p></details>
+<details><summary>Can Mikatok fix a blurry TikTok video?</summary>
+<p>Compression can remove detail that an optimizer cannot restore. If you still have the original, use it instead of a copy saved from a social app. Mikatok prepares your file before upload. TikTok may still compress it.</p></details>
+<details><summary>Is Mikatok a free alternative to Haze?</summary>
+<p>Yes. Mikatok is an independent, open-source video optimizer with Classic, Max and Smooth settings inspired by Haze. It runs on your device without an account or credits. Classic and Max matched Haze exports in our tests on selected clips. Smooth uses a browser encoder, so its output can differ.</p></details>
+<details><summary>How do I convert an iPhone MOV or a WebM recording to MP4?</summary>
+<p>Tap <strong>Choose video</strong> and pick the recording. Start with Classic, then download the MP4 or use the share menu on supported phones. If your device struggles to play HEVC, try Smooth on an SDR clip to convert it to H.264.</p></details>
+</section>
 </main>
 <dialog id="guide"><button id="close" aria-label="Close"><i data-icon="x"></i></button><h2>How it works</h2>
 <p>Choose one clip, pick a mode, then download your MP4. Mikatok loads open-source codecs and runs them in this tab. Your video stays in browser memory. Closing the tab discards the result.</p>

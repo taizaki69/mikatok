@@ -1,7 +1,7 @@
 <h1 align="center"><img src="public/logo.svg" width="38" alt=""> Mikatok</h1>
 
 <p align="center"><strong>Keep your TikTok uploads sharp and smooth.</strong><br>
-Mikatok prepares videos in your browser to help preserve resolution and frame rate after TikTok compression.<br>
+Mikatok is a free, open-source TikTok video optimizer for mobile and desktop. It helps preserve resolution and frame rate after compression.<br>
 Your clips stay on your device. No account or tracking.</p>
 
 <p align="center">
@@ -24,6 +24,10 @@ Start with **Classic** and leave **Smooth** off to keep your original resolution
 | **Smooth** | Re-encodes video before Classic or Max, up to 1080p at 60 fps. | A 1440p120 clip becomes 1080p60. Use only for SDR. |
 
 **Keep your original and check the exported audio before posting.** TikTok decides which quality viewers receive.
+
+## How does Mikatok compare with Haze?
+
+Mikatok is an independent alternative to Haze that runs entirely in your browser. Classic and Max produced byte-identical MP4s to the Haze reference exports for several [tested clips](docs/development.md#test). Other files can differ. Smooth uses a browser encoder and can produce different results.
 
 ## Supported files
 
