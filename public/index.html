@@ -33,9 +33,9 @@
 <section class="settings">
 <h2><i data-icon="sliders-horizontal"></i>Output settings</h2>
 <fieldset id="settings"><legend>Which one should I pick?</legend>
-<label class="mode"><input type="radio" name="mode" value="classic" checked><i data-icon="zap"></i><span><strong>Classic</strong><small>Pick this first. It’s quick and keeps most videos looking the same.</small></span></label>
-<label class="mode"><input type="radio" name="mode" value="max"><i data-icon="layers"></i><span><strong>Max</strong><small>Try this if Classic cuts off the last word or beat.</small></span></label>
-<label class="smooth"><span><strong>Smooth <span class="optional">Works with both</span></strong><small>Leave this off unless your video won’t play on another device. It takes longer and may make the picture less sharp.</small></span><input type="checkbox" role="switch" id="smooth"></label>
+<label class="mode"><input type="radio" name="mode" value="classic" checked><i data-icon="zap"></i><span><strong>Classic</strong><small>Best for most videos. Pick this if you’re unsure.</small></span></label>
+<label class="mode"><input type="radio" name="mode" value="max"><i data-icon="layers"></i><span><strong>Max</strong><small>Pick this if your camera recorded in HDR. Leave Smooth off.</small></span></label>
+<label class="smooth"><span><strong>Smooth <span class="optional">Works with both</span></strong><small>Try this if your video won’t play on another device. Keep it off for HDR.</small></span><input type="checkbox" role="switch" id="smooth"></label>
 </fieldset>
 <button class="primary" id="run">Optimize video <i data-icon="arrow-right"></i></button>
 <a hidden id="save" class="primary" download>Download MP4 <i data-icon="download"></i></a>
@@ -47,9 +47,9 @@
 <footer><span><i data-icon="shield-check"></i> Your video stays on this device</span><button id="formats">Supported formats <i data-icon="arrow-up-right"></i></button></footer>
 <section class="tips" aria-labelledby="tips-title">
 <h2 id="tips-title">How to keep your TikTok uploads sharp</h2>
-<p>Use the original video from your camera or editor. Pick <strong>Classic</strong>, leave <strong>Smooth</strong> off and tap <strong>Optimize video</strong>. Save the new video and listen to the last second before posting.</p>
-<details><summary>Will Max make my video look better?</summary>
-<p>No. Max changes how the sound is saved. If Classic cuts off the end of a song or someone’s last word, try Max on the original video. Play it back to see which one sounds better.</p></details>
+<p>Use the original video from your camera or editor. Pick <strong>Classic</strong> for most videos or <strong>Max</strong> if your camera says HDR. Leave <strong>Smooth</strong> off and tap <strong>Optimize video</strong>. Save the new video and listen to the last second before posting.</p>
+<details><summary>How do I know if I should use Max?</summary>
+<p>Look for “HDR” in the video details on your phone. If you see it, try Max with Smooth off. If you’re unsure, Classic is fine. Both kept the HDR colors in our tests. Max won’t turn a regular video into HDR or make it sharper.</p></details>
 <details><summary>Will Smooth make my video smoother?</summary>
 <p>Smooth helps your video play on more devices. It won’t turn a 30 fps clip into a 60 fps clip. It can make a very sharp video look softer, so leave it off if your video already plays well.</p></details>
 <details><summary>Can I keep 4K or 120 fps?</summary>
@@ -59,13 +59,13 @@
 <details><summary>Is Mikatok a free alternative to Haze?</summary>
 <p>Yes. Mikatok is an independent, open-source video optimizer with Classic, Max and Smooth settings inspired by Haze. It runs on your device without an account or credits. Classic and Max matched Haze exports in our tests on selected clips. Smooth uses a browser encoder, so its output can differ.</p></details>
 <details><summary>How do I convert an iPhone MOV or a WebM recording to MP4?</summary>
-<p>Tap <strong>Choose video</strong> and pick the recording. Start with Classic, then download the MP4 or use the share menu on supported phones. If the saved video won’t play on another device, try again with Smooth on.</p></details>
+<p>Tap <strong>Choose video</strong> and pick the recording. Start with Classic, then download the MP4 or use the share menu on supported phones. If the saved video won’t play on another device and the original isn’t HDR, try again with Smooth on.</p></details>
 </section>
 </main>
 <dialog id="guide"><button id="close" aria-label="Close"><i data-icon="x"></i></button><h2>How it works</h2>
 <p>Choose your video, tap <strong>Optimize video</strong> and save the new copy before closing this page. Your original stays the same.</p>
 <h3>Classic · Start here</h3><p>Use this for most videos. It’s quick, even on slower phones. Listen to the end before you post. Sometimes the sound stops a little early.</p>
-<h3>Max · Try it for sound problems</h3><p>If the last word or beat is missing, choose your original video and try Max. It saves the sound a different way. It won’t make the picture sharper.</p>
+<h3>Max · For HDR videos</h3><p>Choose Max if your video is marked HDR. HDR helps show detail in bright and dark areas. Both Max and Classic kept HDR in our tests with Smooth off. Max takes longer because it also rebuilds the sound.</p>
 <h3>Smooth · If the video won’t play</h3><p>You can turn this on with Classic or Max. It saves a copy that more devices can play. It takes longer and can lower the picture quality. Leave it off for HDR, 4K or 120 fps videos.</p>
 <h3>Supported formats</h3><p>Choose an MP4, MOV, WebM, MKV, M4V or AVI file. If you can’t see a preview, you can still try to save the video. Keep this page open while you wait. If your phone runs out of space or memory, try a shorter clip.</p>
 <p>TikTok decides how your video looks after you post it. Mikatok is independent of TikTok and Haze.</p></dialog>

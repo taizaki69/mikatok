@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "A browser-based video optimizer that helps preserve resolution and frame rate on TikTok uploads.",
   "scripts": {
-    "test": "npm run build && node tests/browser.mjs",
+    "test": "npm run build && node tests/browser.mjs && node tests/hdr.mjs",
     "build": "node build.mjs",
     "start": "npm run build && python3 -m http.server 8080 --bind 127.0.0.1 --directory dist"
   },

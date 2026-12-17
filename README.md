@@ -20,10 +20,10 @@ Your clips stay on your device. No account or tracking.</p>
 | Setting | When to use it |
 | --- | --- |
 | **Classic** | Start here for most videos. It’s quick and keeps most videos looking the same. |
-| **Max** | Try this if Classic cuts off the last word or beat. It changes how the sound is saved. It won’t make the picture sharper. |
-| **Smooth** | Turn this on with either choice if your saved video won’t play on another device. It takes longer and may make the picture less sharp. |
+| **Max** | Pick this if your phone labels the video HDR. Keep Smooth off. Max won’t add HDR to a regular video. |
+| **Smooth** | If your video isn’t HDR, try this when the saved copy won’t play on another device. It takes longer and may make the picture less sharp. |
 
-Leave Smooth off to keep 4K or 120 fps. With Smooth on, the limit is 1080p and 60 fps. TikTok decides what quality viewers see after you post.
+Both Classic and Max kept HDR in our [HDR10 and HLG tests](docs/development.md#hdr-tests). We haven’t verified Dolby Vision. Leave Smooth off to keep HDR, 4K or 120 fps. With Smooth on, the limit is 1080p and 60 fps. TikTok decides what quality viewers see after you post.
 
 ## How does Mikatok compare with Haze?
 

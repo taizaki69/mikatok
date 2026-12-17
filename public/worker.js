@@ -114,7 +114,9 @@ async function processFile({ buffer, file, layout, mode, smooth }) {
     input = null;
     let src = "input.mp4";
     const maps = ["-map", "0:v:0", "-map", "0:a:0"];
-    if (normalize) {
+    // HDR can be signaled inside the video stream without a container colr box.
+    let video, audio, copy;
+    if (normalize || smooth) {
       stage("Checking video format…");
       ff.ffprobe(
         "-v",
@@ -139,21 +141,24 @@ async function processFile({ buffer, file, layout, mode, smooth }) {
         throw Error(
           "Could not open this video. Check that the file is complete and plays on your device.",
         );
-      const video = streams.find(
+      video = streams.find(
         (s) => s.codec_type === "video" && !s.disposition?.attached_pic,
       );
-      const audio = streams.find((s) => s.codec_type === "audio");
+      audio = streams.find((s) => s.codec_type === "audio");
       if (!video) throw Error("Could not find a video track in this file.");
-      const copy = ["h264", "hevc"].includes(video.codec_name);
+      copy = ["h264", "hevc"].includes(video.codec_name);
       if (
         (!copy || smooth) &&
-        ["smpte2084", "arib-std-b67"].includes(video.color_transfer)
+        (["smpte2084", "arib-std-b67"].includes(video.color_transfer) ||
+          video.side_data_list?.some((s) => s.side_data_type?.includes("DOVI")))
       )
         throw Error(
-          copy
-            ? "Turn off Smooth for HDR footage."
+          smooth
+            ? "Turn off Smooth to keep your HDR colors."
             : "The codec requires an SDR export for this HDR clip.",
         );
+    }
+    if (normalize) {
       const copyAudio =
         audio?.codec_name === "aac" &&
         audio.profile === "LC" &&
@@ -204,7 +209,7 @@ async function processFile({ buffer, file, layout, mode, smooth }) {
     }
     const [pcm, w, h, seconds, fps, hdr, standardAudio] = info;
     const audioOptions = standardAudio ? [] : ["-ar", "48000", "-ac", "2"];
-    if (smooth && hdr) throw Error("Turn off Smooth for HDR footage.");
+    if (smooth && hdr) throw Error("Turn off Smooth to keep your HDR colors.");
     if (smooth) {
       const scale = Math.min(1, 1080 / Math.min(w, h), 1920 / Math.max(w, h));
       const filters = [];

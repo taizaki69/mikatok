@@ -36,6 +36,12 @@ With native ffmpeg and ffprobe on PATH, install Chromium using `npx playwright i
 
 After building, `node tests/probe.mjs path/to/clip.mp4` prints output hashes. Set `MODES=classic,max` to skip Smooth. In local Chromium checks, plain Classic and Max matched reference files for a 1440p120 gaming edit, a Sanyo MP4, a mono clip and a Canon MOV. These results are specific to the tested files. No sample media is distributed.
 
+### HDR tests
+
+Run `node tests/hdr.mjs` after building. The test generates 10-bit HEVC clips with HDR10 (PQ) in MP4 and HLG in MOV. It downloads Classic and Max exports and compares every encoded video packet by SHA-256, along with pixel format, dimensions, frame rate, color primaries, transfer function, matrix and HDR10 mastering and light-level metadata. It also checks that Smooth stops for both inputs.
+
+[Haze recommends Max for HDR](https://tikhaze.com/guides/what-is-haze-method). These tests check Mikatok’s local exports. Both modes preserved the tested HDR signals. They do not establish an advantage for Max, parity with Haze on HDR files, Dolby Vision support or how TikTok will display an upload.
+
 ## License
 
 Mikatok source is GPL-3.0-or-later. See [LICENSE](../LICENSE) and [THIRD_PARTY.md](../THIRD_PARTY.md) for runtime and asset licenses.
