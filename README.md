@@ -15,13 +15,13 @@ Your clips stay on your device. No account or tracking.</p>
 
 ## Choose a mode
 
-Start with **Classic** and leave **Smooth** off to keep your original resolution and frame rate. Drop in a video, choose **Optimize video**, then download the MP4.
+**Start with Classic and leave Smooth off** for most clips. Try Max if the audio ending sounds clipped. Both modes copy compatible H.264 or HEVC video with Smooth off, so choosing Max alone won’t make the picture sharper.
 
-| Mode | What changes | What to check |
+| Setting | When to use it | What to check |
 | --- | --- | --- |
-| **Classic** | Copies H.264 or HEVC video and replaces the last four AAC audio packets. | Some players mute the ending or reject the audio change. |
-| **Max** | Copies H.264 or HEVC video and rebuilds the audio into three tracks. | A short silent tail can make the video appear longer. |
-| **Smooth** | Re-encodes video before Classic or Max, up to 1080p at 60 fps. | A 1440p120 clip becomes 1080p60. Use only for SDR. |
+| **Classic** | You want a fast export, especially on a slower phone. | Classic replaces the last four AAC packets. Listen for a missing final word or beat. |
+| **Max** | The ending sounds wrong after a Classic export. | Max rebuilds the audio into three AAC tracks. Check the selected track and listen for extra silence. |
+| **Smooth** | Turn it on with either mode for wider playback support or to convert SDR video to H.264. | It takes longer and caps output at 1080p and 60 fps. Leave it off for HDR, 4K or 120 fps if you want to preserve those features. |
 
 **Keep your original and check the exported audio before posting.** TikTok decides which quality viewers receive.
 

@@ -33,9 +33,9 @@
 <section class="settings">
 <h2><i data-icon="sliders-horizontal"></i>Output settings</h2>
 <fieldset id="settings"><legend>Optimization mode</legend>
-<label class="mode"><input type="radio" name="mode" value="classic" checked><i data-icon="zap"></i><span><strong>Classic</strong><small>Keep picture quality and patch audio</small></span></label>
-<label class="mode"><input type="radio" name="mode" value="max"><i data-icon="layers"></i><span><strong>Max</strong><small>Rebuild audio with three AAC tracks</small></span></label>
-<label class="smooth"><span><strong>Smooth</strong><small>Re-encode up to 1080p at 60 fps</small></span><input type="checkbox" role="switch" id="smooth"></label>
+<label class="mode"><input type="radio" name="mode" value="classic" checked><i data-icon="zap"></i><span><strong>Classic</strong><small>Start here for most videos. Fastest on phones with Smooth off.</small></span></label>
+<label class="mode"><input type="radio" name="mode" value="max"><i data-icon="layers"></i><span><strong>Max</strong><small>Try this if Classic cuts off the last bit of audio. Max rebuilds the audio tracks.</small></span></label>
+<label class="smooth"><span><strong>Smooth <span class="optional">Optional with either mode</span></strong><small>Turn on for wider playback support. Converts SDR video to H.264, up to 1080p at 60 fps.</small></span><input type="checkbox" role="switch" id="smooth"></label>
 </fieldset>
 <button class="primary" id="run">Optimize video <i data-icon="arrow-right"></i></button>
 <a hidden id="save" class="primary" download>Download MP4 <i data-icon="download"></i></a>
@@ -48,6 +48,8 @@
 <section class="tips" aria-labelledby="tips-title">
 <h2 id="tips-title">How to keep your TikTok uploads sharp</h2>
 <p>Start with the original video from your camera or editor. Choose <strong>Classic</strong>, leave <strong>Smooth</strong> off and select <strong>Optimize video</strong>. Download the MP4 and check the last second of audio before posting.</p>
+<details><summary>When should I choose Max instead of Classic?</summary>
+<p>Try Max if the last word or beat sounds clipped after a Classic export. Max rebuilds the audio as three AAC tracks. It takes longer, and some players may choose a different track. With Smooth off, both modes copy compatible video, so switching to Max won’t make the picture sharper.</p></details>
 <details><summary>Which setting keeps my original resolution and frame rate?</summary>
 <p>Classic and Max copy compatible H.264 or HEVC video when Smooth is off. For example, a 1440p clip at 120 fps stays 1440p at 120 fps in the exported MP4. TikTok decides which versions viewers can play.</p></details>
 <details><summary>When should I use Smooth for 1080p and 60 fps?</summary>
@@ -62,9 +64,9 @@
 </main>
 <dialog id="guide"><button id="close" aria-label="Close"><i data-icon="x"></i></button><h2>How it works</h2>
 <p>Choose one clip, pick a mode, then download your MP4. Mikatok loads open-source codecs and runs them in this tab. Your video stays in browser memory. Closing the tab discards the result.</p>
-<h3>Classic</h3><p>For slower devices, start here and leave Smooth off. Copies H.264 or HEVC video and changes the last four AAC packets. The final fraction of a second may sound different or cause playback or editing errors.</p>
-<h3>Max</h3><p>Copies H.264 or HEVC video and builds three AAC tracks. Some players show a slightly longer duration or select a different track.</p>
-<h3>Smooth</h3><p>Runs a slower two-pass encode before either mode. It can reduce detail, resolution and frame rate. Browser encoding is an approximation and differs from desktop encoding.</p>
+<h3>Classic</h3><p>Start here for most clips, especially on slower phones. Leave Smooth off to keep the original resolution and frame rate of compatible videos. Classic changes the last four AAC audio packets, so listen to the ending before posting.</p>
+<h3>Max</h3><p>Try Max if Classic clips the last word or beat. It rebuilds the audio into three AAC tracks. The picture quality is the same as Classic with the same video settings. Check which track your player selects and listen for extra silence at the end.</p>
+<h3>Smooth</h3><p>Turn this on with either mode if your SDR clip is hard to play or you need H.264. Smooth takes longer and can soften detail. A 1440p video at 120 fps becomes 1080p at 60 fps. Leave it off for HDR or to keep higher frame rates.</p>
 <h3>Supported formats</h3><p>For best results, use short H.264 or HEVC clips. Other supported SDR codecs are converted to H.264. Clips without audio get a silent track. HEVC preview depends on your device. You can still optimize without a preview. Smooth converts SDR to H.264. Keep this tab open during processing. Large clips may exceed your device’s memory.</p>
 <p>Keep your original. These changes cannot guarantee TikTok playback quality. Mikatok is independent of TikTok and Haze.</p></dialog>
 </body></html>
